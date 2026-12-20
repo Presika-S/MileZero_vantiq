@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MileZero: a recommended hospital at every kilometre stone</title>
+<meta name="claude:search" content="MileZero is a story page and a working console for a highway safety idea. A recommended hospital is pre-computed for each of 20 kilometre stones on a Tamil Nadu corridor, with a scan card, hospital scorecard, audit charts, editable rule file and a Tamil, Hindi and English voice guide called Mile. Dark cinematic landing page with an animated night road, plus a light signage-style control console. Similar to a civic-tech product site with an interactive dashboard.">
+<meta name="description" content="MileZero pre-computes a recommended hospital, based on verified criteria, for every kilometre stone of a highway, then audits where the nearest hospital falls short.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/leaflet.css">
+<style>
+.nb-form{display:flex;gap:.6rem;flex-wrap:wrap;margin:1.1rem 0 .6rem}
+.nb-form input{flex:1;min-width:230px;padding:.8rem 1rem;border:2px solid var(--ink);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.nb-form .btn{padding:.6rem 1.3rem}
+#nbAlts{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;font-size:.85rem}#nbAlts:empty{display:none}
+.nb-stat{font:500 .85rem var(--m);color:var(--mut);min-height:1.5em;margin:.5rem 0 .9rem}
+.nb-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:1.2rem;align-items:start}
+.nb-mapcard{position:sticky;top:112px}
+#nbMap{height:500px;border-radius:10px;overflow:hidden;background:#dfe3e6;border:1px solid var(--line)}
+.nb-from{margin:0 0 .3rem;font-size:.92rem}
+.nb-grp h4{font:700 1.3rem var(--h);letter-spacing:.05em;text-transform:uppercase;margin:1.1rem 0 .5rem;display:flex;gap:.55rem;align-items:center}
+.nb-grp h4 small{font:600 .75rem var(--m);color:var(--mut)}
+.nb-dot{width:12px;height:12px;border-radius:50%}
+.nb-card{display:flex;gap:.8rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem;margin-bottom:.6rem;transition:box-shadow .3s}
+.nb-card.hi{box-shadow:0 0 0 3px var(--y)}
+.nb-n{flex:none;width:30px;height:30px;border-radius:50%;color:#fff;font:700 .95rem var(--m);display:grid;place-items:center}
+.nb-b{min-width:0}.nb-b strong{font:700 1.2rem/1.1 var(--h);display:block}
+.nb-t{font-size:.88rem;margin-top:.2rem}.nb-a{font-size:.83rem;color:var(--mut);margin-top:.2rem;line-height:1.35}
+.nb-chips{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.4rem}.nb-chips span{font:600 .66rem var(--m);padding:.1rem .5rem;border-radius:99px;border:1.5px solid var(--ok);color:var(--ok)}
+.nb-btns{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.55rem}
+.nb-btns button{border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:8px;padding:.35rem .7rem;font:700 .88rem var(--h);letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.nb-btns button:first-child{background:var(--ink);color:var(--bg)}.nb-btns button:disabled{opacity:.45;cursor:default}
+.nb-far{margin-top:.8rem}
+.nb-pin{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;color:#fff;font:700 .85rem 'IBM Plex Mono',monospace;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.nb-you{width:22px;height:22px;border-radius:50%;background:#E5202E;border:4px solid #fff;box-shadow:0 0 0 3px rgba(229,32,46,.35),0 2px 8px rgba(0,0,0,.4)}
+.leaflet-container{font-family:var(--b)}
+@media(max-width:900px){.nb-grid{grid-template-columns:1fr}.nb-mapcard{position:static}#nbMap{height:340px}}
+</style>
+<style>
+:root{--y:#FFC400;--red:#E5202E;--h:'Barlow Condensed','Arial Narrow',sans-serif;--b:'IBM Plex Sans','Noto Sans Tamil','Noto Sans Devanagari',system-ui,sans-serif;--m:'IBM Plex Mono',ui-monospace,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
+body.v-landing{--bg:#06080B;--bg2:#0C1015;--ink:#F2EFE6;--mut:#9AA4AD;--line:rgba(255,255,255,.13);--card:rgba(255,255,255,.045);--ok:#2BD28F;--unk:#FFB020;--no:#FF5A5A;--btn:#F2EFE6;--btnink:#06080B}
+body.v-console{--bg:#EEECE4;--bg2:#E4E1D7;--ink:#0F1418;--mut:#586169;--line:rgba(15,20,24,.15);--card:#fff;--ok:#0C8A58;--unk:#A96F00;--no:#C42525;--btn:#0F1418;--btnink:#fff}
+body.v-console.night{--bg:#0A0D11;--bg2:#11161C;--ink:#ECEFF1;--mut:#98A2AA;--line:rgba(255,255,255,.14);--card:#141A21;--ok:#2BD28F;--unk:#FFB020;--no:#FF5A5A;--btn:#F2EFE6;--btnink:#06080B}
+[hidden]{display:none!important}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 var(--b);-webkit-font-smoothing:antialiased;transition:background .5s,color .5s;overflow-x:hidden}
+a{color:inherit}button{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--y);outline-offset:3px;border-radius:4px}
+h1,h2,h3,h4{font-family:var(--h);font-weight:700;margin:0;letter-spacing:.2px;line-height:.98}
+h1{font-size:clamp(2.8rem,7.4vw,6.8rem);text-transform:uppercase;font-weight:800}
+h2{font-size:clamp(2.3rem,5.4vw,4.4rem);text-transform:uppercase}h3{font-size:1.65rem;line-height:1.05}
+p{margin:0;max-width:62ch}.mut{color:var(--mut)}.mono{font-family:var(--m)}
+.wrap{max-width:1240px;margin:auto;padding:0 clamp(18px,4vw,40px)}
+.eyebrow{font:500 .78rem var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--y);display:flex;gap:.6rem;align-items:center;margin-bottom:1.1rem}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--y)}
+body.v-console .eyebrow{color:var(--ink)}body.v-console .eyebrow::before{background:var(--y);height:4px}
+.view{display:none}.view.on{display:block;animation:vin .6s var(--ease)}@keyframes vin{from{opacity:0;transform:translateY(14px)}}
+/* header */
+header.top{position:fixed;inset:0 0 auto 0;z-index:50;display:flex;align-items:center;gap:1rem;padding:.65rem clamp(14px,3vw,34px);background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:.55rem;text-decoration:none;font:800 1.55rem var(--h);letter-spacing:.06em;margin-right:auto}
+.logo svg{width:26px;height:32px}.logo em{font-style:normal;color:var(--y)}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px;gap:2px}
+.tabs a{text-decoration:none;font:700 1.05rem var(--h);letter-spacing:.06em;text-transform:uppercase;padding:.3rem 1rem;border-radius:99px;opacity:.75}
+.tabs a[aria-current=page]{background:var(--y);color:#111;opacity:1}
+.hbtn{white-space:nowrap;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:.38rem .9rem;cursor:pointer;font:600 .85rem var(--b);display:inline-flex;gap:.4rem;align-items:center;transition:.2s}
+.hbtn:hover{border-color:var(--y)}.hbtn[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y)}
+.hbtn.mile{background:var(--y);color:#111;border-color:var(--y)}
+.hbtn .dot{width:8px;height:8px;border-radius:50%;background:#111;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(1.7);opacity:.35}}
+.btn{display:inline-flex;align-items:center;gap:.6rem;padding:.85rem 1.5rem;border-radius:6px;font:700 1.25rem var(--h);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;border:2px solid var(--btn);background:var(--btn);color:var(--btnink);cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 0 -4px rgba(255,196,0,.9)}.btn.y{background:var(--y);border-color:var(--y);color:#111}.btn.g{background:transparent;color:var(--ink)}
+/* ===== LANDING ===== */
+.hero{position:relative;min-height:100svh;display:grid;align-items:center;overflow:hidden;isolation:isolate}
+#hc{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(6,8,11,.92) 0%,rgba(6,8,11,.55) 48%,transparent 75%),linear-gradient(0deg,var(--bg),transparent 22%)}
+.hero-in{padding:7.5rem clamp(18px,5vw,64px) 6rem;max-width:860px}
+.hero h1{margin:.2rem 0 1.4rem}.hero h1 em{font-style:normal;color:var(--y);display:inline-block;position:relative}
+.hero h1 em::after{content:"";position:absolute;left:0;right:0;bottom:.05em;height:.09em;background:var(--y);transform-origin:left;animation:ul 1.4s .5s var(--ease) both}@keyframes ul{from{transform:scaleX(0)}}
+.hero .lead{font-size:clamp(1.05rem,1.6vw,1.3rem);color:#D9D6CC;max-width:52ch}
+.cta-row{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:2rem}
+.hero .note{margin-top:1.6rem;font:500 .78rem var(--m);color:var(--mut);max-width:60ch}
+.hud{position:absolute;right:clamp(18px,4vw,56px);bottom:7rem;display:grid;gap:.5rem;font:500 .8rem var(--m);text-align:right;color:var(--mut)}
+.hud b{font:800 3rem/1 var(--h);color:var(--y);display:block}
+.scrollcue{position:absolute;left:50%;bottom:1.4rem;translate:-50% 0;font:500 .72rem var(--m);letter-spacing:.2em;color:var(--mut);text-transform:uppercase;display:grid;justify-items:center;gap:.5rem}
+.scrollcue i{width:1px;height:38px;background:linear-gradient(var(--y),transparent);animation:sc 2s infinite}@keyframes sc{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.tick{background:var(--y);color:#111;overflow:hidden;white-space:nowrap;font:700 1.3rem var(--h);letter-spacing:.05em;text-transform:uppercase;padding:.6rem 0;transform:rotate(-1deg);margin:-1.4rem -2% 0;position:relative;z-index:3}
+.tick div{display:inline-block;animation:tk 46s linear infinite}.tick span{margin:0 1.6rem}.tick span::after{content:"◆";margin-left:3.2rem;font-size:.7em}@keyframes tk{to{transform:translateX(-50%)}}
+section.s{padding:clamp(4.5rem,10vw,8.5rem) 0;position:relative}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:3rem}
+.stat{background:var(--bg);padding:1.8rem 1.5rem 1.5rem;position:relative;overflow:hidden}
+.stat b{font:800 clamp(3.6rem,7vw,5.8rem)/.9 var(--h);color:var(--y);display:block}
+.stat p{margin-top:.6rem;font-size:.95rem}.stat .src{font:500 .72rem var(--m);margin-top:.8rem;color:var(--mut)}.stat .src a{color:var(--ink)}
+.stat::before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--y);transform:scaleX(0);transform-origin:left;transition:transform 1.2s var(--ease)}.stat.in::before{transform:scaleX(1)}
+.caveats{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;margin-top:1.6rem}
+.cav{border-left:3px solid var(--unk);padding:.2rem 0 .2rem 1rem;font-size:.92rem;color:var(--mut)}.cav b{color:var(--ink)}
+.rv{opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease),transform .9s var(--ease)}.rv.in{opacity:1;transform:none}
+/* story pin */
+#story{height:560vh;padding:0}.pin{position:sticky;top:0;height:100svh;display:grid;align-items:center;overflow:hidden;background:var(--bg2)}
+.pin .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(1.4rem,4vw,4rem);align-items:center;padding-top:3rem}
+.steps{list-style:none;margin:2rem 0 0;padding:0;display:grid;gap:.2rem}
+.steps li{display:flex;gap:1rem;align-items:baseline;padding:.5rem 0;border-top:1px solid var(--line);opacity:.35;transition:.4s;cursor:pointer}
+.steps li b{font:500 .8rem var(--m);color:var(--y);min-width:2rem}.steps li span{font:700 clamp(1.6rem,3vw,2.5rem)/1 var(--h);text-transform:uppercase}
+.steps li.on{opacity:1}.steps li.on span{color:var(--y)}
+#sd{margin-top:1.2rem;min-height:5.5rem;font-size:1.1rem;color:#D9D6CC}
+.prog{height:3px;background:var(--line);margin-top:1.4rem}.prog i{display:block;height:100%;width:0;background:var(--y)}
+.scene{width:100%;aspect-ratio:4/3.2;border-radius:18px;border:1px solid var(--line);background:#05070A;box-shadow:0 40px 80px -30px rgba(0,0,0,.8);overflow:hidden}
+.scene svg{width:100%;height:100%;display:block}
+.scene [data-from]{opacity:0;transition:opacity .7s var(--ease),transform .8s var(--ease)}.scene [data-from].on{opacity:1}
+.bike{transform-box:fill-box;transform-origin:50% 100%}.scene[data-step="1"] .bike{animation:fall 1.1s var(--ease) both}@keyframes fall{from{transform:rotate(-80deg) translateY(-40px);opacity:0}}
+.hz{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.15}}
+.beam{animation:beam 1.4s ease-in-out infinite}@keyframes beam{50%{opacity:.35}}
+.mcard{transform-box:fill-box;transform-origin:50% 50%}.scene[data-step="4"] .mcard{animation:pop .7s var(--ease) both}@keyframes pop{from{transform:scale(.8) translateY(20px)}}
+/* criteria */
+.crit{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1.5rem,5vw,5rem);align-items:center}
+.cl{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:1.2rem 1.3rem}
+.cl h4{font:500 .75rem var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:.4rem}
+.cr{display:flex;align-items:center;gap:.9rem;padding:.75rem 0;border-bottom:1px solid var(--line);font-weight:500}.cr:last-child{border:0}
+.cr i{font-style:normal;margin-left:auto;font:600 .72rem var(--m);padding:.15rem .6rem;border-radius:99px;border:1.5px solid currentColor}
+.cr .tk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:.85rem;transition:.5s;flex:none}
+.cl.in .cr .tk{background:var(--c);border-color:var(--c);color:#06080B}.cl .cr{transition-delay:calc(var(--i)*.22s)}.cl .cr .tk{transition-delay:calc(var(--i)*.22s)}
+.three{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.4rem}
+.chip{display:inline-flex;align-items:center;gap:.35rem;font:600 .74rem var(--m);padding:.18rem .65rem;border-radius:99px;color:var(--c);border:1.5px solid var(--c);white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.c-ok{--c:var(--ok)}.c-unk{--c:var(--unk)}.c-no{--c:var(--no)}
+/* voice section */
+.vox{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1.5rem,5vw,5rem);align-items:center}
+.vlist{list-style:none;padding:0;margin:1.6rem 0 0;display:grid;gap:.8rem}.vlist li{display:flex;gap:.8rem}.vlist li::before{content:"";flex:none;width:10px;height:10px;margin-top:.55rem;background:var(--y);transform:rotate(45deg)}
+.vdemo{position:relative;border:1px solid var(--line);border-radius:28px;background:linear-gradient(160deg,#10151B,#07090C);padding:1.4rem;min-height:440px;box-shadow:0 40px 100px -40px rgba(255,196,0,.35);overflow:hidden}
+.vdemo::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;left:50%;top:-180px;translate:-50% 0;background:radial-gradient(closest-side,rgba(255,196,0,.28),transparent);filter:blur(10px)}
+.vd-top{display:flex;justify-content:space-between;font:500 .72rem var(--m);color:var(--mut);letter-spacing:.1em;text-transform:uppercase;position:relative}
+.orb{position:relative;width:132px;height:132px;margin:1.4rem auto 1rem;border-radius:50%;display:grid;place-items:center}
+.orb::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(from 0deg,var(--y),#FF6A00,#E5202E,var(--y));animation:spin 6s linear infinite;filter:blur(1px);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+.orb::after{content:"";position:absolute;inset:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE27A,var(--y) 45%,#B87600);box-shadow:0 0 60px rgba(255,196,0,.55),inset 0 -10px 30px rgba(0,0,0,.3);animation:breath 3.2s ease-in-out infinite}
+.orb svg{position:relative;z-index:2;width:44px;color:#111}.orb.live::after{animation-duration:.7s}.orb.live::before{animation-duration:1.6s}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes breath{50%{transform:scale(1.07)}}
+.wv{display:flex;gap:3px;align-items:center;justify-content:center;height:42px;position:relative}.wv i{width:4px;border-radius:3px;background:var(--y);height:6px;transition:height .12s}
+.bub{position:relative;margin-top:1rem;display:grid;gap:.6rem;min-height:170px;align-content:start}
+.bub div{max-width:88%;padding:.6rem .9rem;border-radius:14px;font-size:.93rem;line-height:1.4;animation:bi .5s var(--ease) both}@keyframes bi{from{opacity:0;transform:translateY(10px)}}
+.bub .u{justify-self:end;background:#262D35;border-bottom-right-radius:3px}.bub .a{background:var(--y);color:#111;border-bottom-left-radius:3px;font-weight:500}
+.lpills{display:flex;gap:.4rem;margin-top:1.4rem}.lpills button{border:1px solid var(--line);background:none;border-radius:99px;padding:.3rem .9rem;cursor:pointer;font-weight:600;font-size:.85rem}.lpills button[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y)}
+/* teaser */
+.aud{display:grid;grid-template-columns:1fr 1.2fr;gap:clamp(1.5rem,5vw,5rem);align-items:center}
+.bigs{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:2rem}.big{border:1px solid var(--line);border-radius:12px;padding:1.2rem;background:var(--card)}.big b{font:800 4.6rem/.9 var(--h);color:var(--y);display:block}.big b span,.big b small{font-size:inherit!important;color:inherit!important}.big b small{font-size:.4em!important;color:var(--mut)!important}.big span{font-size:.9rem;color:var(--mut)}
+.strip{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;align-items:end;height:200px;padding:1rem;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.strip div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:2px;align-items:center;font:500 .6rem var(--m);color:var(--mut)}
+.strip i{width:100%;border-radius:3px 3px 0 0;background:var(--c);height:var(--h);transform-origin:bottom;transform:scaleY(0);transition:transform 1s var(--ease) calc(var(--n)*.04s)}.strip.in i{transform:scaleY(1)}
+.lg{display:flex;gap:1rem;flex-wrap:wrap;margin-top:.8rem;font-size:.82rem;color:var(--mut)}
+.lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:.4rem}
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:2.4rem}
+.limits .cl h3{margin-bottom:.5rem;color:var(--y)}.limits .cl p{font-size:.93rem;color:var(--mut)}
+footer{border-top:1px solid var(--line);padding:2.6rem 0 6rem;font-size:.86rem;color:var(--mut)}footer b{color:var(--ink)}footer a{color:var(--y)}
+/* ===== CONSOLE ===== */
+.chead{padding:6.2rem 0 1.6rem;background:linear-gradient(var(--bg2),var(--bg))}
+.chead h2{font-size:clamp(2.4rem,5vw,4rem)}.chead .sub{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.9rem;align-items:center}
+.tag{font:500 .72rem var(--m);padding:.25rem .7rem;border-radius:99px;background:var(--ink);color:var(--bg);letter-spacing:.04em}.tag.o{background:none;color:var(--mut);border:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem;margin-top:1.5rem}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.85rem 1rem}.kpi b{font:800 2.7rem/1 var(--h);display:block}.kpi span{font-size:.78rem;color:var(--mut);line-height:1.3;display:block}
+.subnav{position:sticky;top:57px;z-index:40;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+.subnav .wrap{display:flex;gap:.3rem;padding-top:.45rem;padding-bottom:.45rem}.subnav button{background:none;border:0;cursor:pointer;font:700 1rem var(--h);letter-spacing:.06em;text-transform:uppercase;padding:.3rem .8rem;border-radius:99px;color:var(--mut)}.subnav button:hover,.subnav button.on{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,390px);gap:1.4rem;padding:1.6rem 0 2rem;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem}
+.card>h3{display:flex;align-items:baseline;gap:.7rem;margin-bottom:.8rem;text-transform:uppercase}.card>h3 small{font:500 .74rem var(--m);color:var(--mut);text-transform:none;letter-spacing:0}
+.mapbox{position:relative;border-radius:10px;overflow:hidden;background:#171C20;border:1px solid var(--line)}
+body.v-console:not(.night) .mapbox{background:#DAD7CC}
+#map{display:block;width:100%;height:auto}#map text{font:500 14px var(--m);fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+.mapleg{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;margin-top:.7rem;font-size:.8rem;color:var(--mut)}.mapleg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:.35rem}
+.rail{display:flex;flex-wrap:wrap;gap:5px;margin-top:.9rem}
+.st{width:calc((100% - 95px)/20);min-width:30px;height:46px;border:0;border-radius:15px 15px 3px 3px;background:var(--c);color:#fff;font:700 1rem var(--h);cursor:pointer;opacity:.78;transition:.2s var(--ease);position:relative}
+.st:hover{opacity:1;translate:0 -3px}.st[aria-pressed=true]{opacity:1;translate:0 -8px;outline:3px solid var(--ink);outline-offset:2px}
+.railbar{display:flex;gap:.6rem;align-items:center;margin-top:1rem;flex-wrap:wrap}.railbar .hbtn{background:var(--bg);}.railbar .kbd{font:500 .74rem var(--m);color:var(--mut);margin-left:auto}
+.panelrow{display:grid;grid-template-columns:auto 1fr;gap:1.2rem;align-items:center}
+.panel{display:grid;grid-template-columns:auto 1fr;gap:.9rem;background:#F6F4EC;color:#111;border:7px solid var(--y);border-radius:6px;padding:.9rem;position:relative;max-width:500px;box-shadow:0 14px 0 -6px rgba(0,0,0,.14)}
+body.night .panel{box-shadow:0 0 0 2px #000,0 0 60px 8px rgba(255,196,0,.55);animation:glow 3s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 0 2px #000,0 0 90px 16px rgba(255,196,0,.7)}}
+#qr{--q:4px;--n:33;display:grid;grid-template-columns:repeat(var(--n),var(--q));gap:0;padding:16px;background:#fff;border:1px solid #ccc;align-self:start;cursor:pointer;line-height:0}#qr i{width:var(--q);height:var(--q);background:#fff}#qr i.k{background:#111}#qr:hover{outline:3px solid var(--y,#FFC400)}.qrhint{display:block;font-size:.7rem;margin-top:.3rem;color:#59626B}.phband small{cursor:pointer;text-decoration:underline}
+#dial{position:fixed;inset:0;z-index:130;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}#dial.on{display:flex}#dial .sh{background:#fff;color:#0F1418;width:min(440px,100%);border-radius:18px 18px 0 0;padding:1.3rem 1.3rem 1.6rem;box-shadow:0 -10px 40px rgba(0,0,0,.35)}#dial h4{font-size:1.15rem;margin-bottom:.3rem}#dial .nm{font:600 2rem 'IBM Plex Mono',monospace;margin:.4rem 0}#dial p{font-size:.88rem;color:#3d464e;margin-bottom:.8rem}#dial .row{display:flex;gap:.6rem;flex-wrap:wrap}#dial .row a,#dial .row button{flex:1;min-width:120px;text-align:center;padding:.85rem 1rem;border-radius:10px;font:600 .95rem inherit;border:0;cursor:pointer;text-decoration:none}#dial .go{background:#E5202E;color:#fff}#dial .alt{background:#E9E6DC;color:#0F1418}@media(min-width:600px){#dial{align-items:center}#dial .sh{border-radius:18px}}
+.panel .pk{font:800 3.6rem/.85 var(--h)}.panel .nh{font:700 .95rem var(--h);letter-spacing:.14em;background:#111;color:var(--y);display:inline-block;padding:.05rem .5rem;margin-bottom:.35rem}
+.panel p{font-size:.78rem;line-height:1.3;margin:.18rem 0}.panel .num{font:800 1.5rem/1 var(--h);color:var(--red)}
+.panel .pn{font-weight:600;font-size:.82rem}.panel .ft{font-size:.62rem;color:#555;margin-top:.4rem}
+.pinfo{font-size:.9rem;color:var(--mut);display:grid;gap:.5rem}
+.phonewrap{position:sticky;top:112px}
+.phone{border:7px solid #0B0E12;border-radius:36px;background:#fff;color:#12161A;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.45),0 0 0 1px var(--line);position:relative;max-height:calc(100svh - 190px);display:flex;flex-direction:column}
+.phone::before{content:"";position:absolute;top:7px;left:50%;translate:-50% 0;width:76px;height:20px;border-radius:12px;background:#0B0E12;z-index:5}
+.pscroll{overflow-y:auto;padding:0 14px 14px;scrollbar-width:thin}
+.phband{background:var(--y);margin:0 -14px;padding:2.1rem 14px .55rem;display:flex;justify-content:space-between;align-items:baseline;font:800 1.45rem var(--h);letter-spacing:.06em;color:#111}.phband small{font:500 .66rem var(--m);letter-spacing:.05em}
+.call{display:flex;justify-content:center;gap:.6rem;align-items:center;width:100%;border:0;cursor:pointer;background:#D0202D;color:#fff;font:800 1.75rem var(--h);letter-spacing:.04em;padding:.78rem;margin-top:.7rem;border-radius:10px;text-transform:uppercase;animation:ring 2.4s infinite}
+.call.k{background:#111;font-size:1.25rem;padding:.55rem;animation:none;margin-top:.45rem}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(208,32,45,.5)}70%,100%{box-shadow:0 0 0 14px rgba(208,32,45,0)}}
+.ph h5{font:700 .72rem var(--m);letter-spacing:.1em;text-transform:uppercase;color:#59626B;margin:1.1rem 0 .4rem}
+.hc{border:2px solid #111;border-radius:10px;padding:.7rem .8rem}.hc strong{font:700 1.45rem/1.05 var(--h);display:block}.hc .meta{font-size:.8rem;color:#444;margin-top:.2rem}
+.hc .chips{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem}.hc .chips span{font:600 .64rem var(--m);padding:.12rem .45rem;border-radius:99px;background:#E4F4EC;color:#0A6B43}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.6rem}.btns button{white-space:nowrap;border:2px solid #111;background:#fff;border-radius:8px;padding:.5rem .3rem;font:700 .98rem var(--h);letter-spacing:.04em;cursor:pointer;text-transform:uppercase;color:#111}.btns button:first-child{background:#111;color:#fff}
+.note{font-size:.78rem;background:#FFF3CD;border:1.5px solid #B58900;border-radius:8px;padding:.45rem .6rem;margin-top:.55rem;color:#3A2E00}
+.fa{margin:0;padding-left:1.1rem;font-size:.86rem;line-height:1.4}.fa li{margin:.25rem 0}
+.ph details{margin-top:.9rem;font-size:.84rem;border-top:1px solid #ddd;padding-top:.6rem}.ph summary{font-weight:600;cursor:pointer}
+.ph .pf{font-size:.64rem;color:#59626B;margin-top:.9rem;line-height:1.35;border-top:1px solid #ddd;padding-top:.5rem}
+.phtools{display:flex;gap:.4rem;padding:.55rem 14px;border-top:1px solid #e6e6e6;background:#FAFAF7}.phtools button{flex:1;border:1px solid #ccc;background:#fff;border-radius:99px;padding:.3rem;font:600 .78rem var(--b);cursor:pointer;color:#111}.phtools button[aria-pressed=true]{background:#111;color:#fff}
+.scan::after{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--y);box-shadow:0 0 28px 10px var(--y);z-index:6;animation:sw .95s ease-in both;pointer-events:none}@keyframes sw{to{top:100%;opacity:0}}
+section.c{padding:clamp(2.6rem,6vw,4.4rem) 0;border-top:1px solid var(--line)}
+section.c>.wrap>h2{margin-bottom:.5rem}section.c .lede{color:var(--mut);margin-bottom:1.8rem}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:860px}th{font:500 .7rem var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:left;padding:.8rem .7rem;border-bottom:1px solid var(--line)}
+td{padding:.75rem .7rem;border-bottom:1px solid var(--line);vertical-align:middle}tr:last-child td{border:0}
+tbody tr{cursor:pointer;transition:background .2s}tbody tr:hover,tbody tr.sel{background:color-mix(in srgb,var(--y) 16%,transparent)}
+td strong{font:700 1.15rem/1.1 var(--h);display:block}td small{color:var(--mut);font-size:.74rem}
+.v{font:700 .78rem var(--m)}.v.y{color:var(--ok)}.v.n{color:var(--no)}.v.u{color:var(--unk)}
+.rep{display:grid;grid-template-columns:1fr 1.5fr;gap:1.4rem;align-items:start}
+.hl{display:grid;gap:.9rem}.hl .big{background:var(--card)}
+.chart{width:100%;height:auto;display:block}.chart text{font:500 10px var(--m);fill:var(--mut)}.chart .bar{cursor:pointer;transition:opacity .2s}.chart .bar:hover{opacity:.7}
+.thr{display:grid;gap:.7rem;margin-top:1rem}.thr .r{display:grid;grid-template-columns:90px 1fr 70px;gap:.7rem;align-items:center;font:500 .8rem var(--m)}.thr .tb{height:18px;border-radius:3px;background:var(--line);overflow:hidden}.thr .tb i{display:block;height:100%;background:var(--ok);width:0;transition:width .8s var(--ease)}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}
+pre.json{margin:0;background:#0B0F13;color:#D5DCE2;border-radius:12px;padding:1.1rem 1.2rem;font:400 .82rem/1.6 var(--m);overflow:auto;border:1px solid var(--line)}pre.json .k{color:#FFC400}pre.json .s{color:#7DE0B0}pre.json .n{color:#7FB8FF}pre.json .c{color:#6B7782}
+.ctl{display:grid;gap:1rem}.ctl label{display:grid;gap:.4rem;font-weight:600;font-size:.9rem}.ctl label span{font:400 .78rem var(--b);color:var(--mut)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{border:1px solid var(--line);background:var(--bg);padding:.35rem .9rem;border-radius:8px;cursor:pointer;font:600 .85rem var(--m)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cards3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}.cards3 .card h3{margin-bottom:.4rem}.cards3 .card p{font-size:.9rem;color:var(--mut)}.cards3 .card .mt{margin-top:.7rem;font-size:.82rem;border-top:1px dashed var(--line);padding-top:.6rem;color:var(--ink)}
+.cards3 .card .mt b{font:600 .68rem var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--ok);display:block;margin-bottom:.15rem}
+.hm{font:400 .82rem/1.5 var(--m);background:var(--bg2);border:1px dashed var(--line);padding:.7rem .9rem;border-radius:8px;word-break:break-all;margin-top:.7rem}.hm b{color:var(--y);font-weight:500}
+body.v-console:not(.night) .hm b{color:#8A5C00}body.v-console:not(.night) .big b,body.v-console:not(.night) .hl .big b{color:#C79200}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;counter-reset:f}.flow div{padding:1rem;border:1px solid var(--line);margin-left:-1px;position:relative;background:var(--card)}.flow div::before{counter-increment:f;content:counter(f,decimal-leading-zero);font:500 .72rem var(--m);color:var(--mut);display:block;margin-bottom:.3rem}.flow b{font:700 1.3rem var(--h);text-transform:uppercase;display:block}.flow p{font-size:.82rem;color:var(--mut);margin-top:.2rem}
+.tl{display:grid;gap:0;margin-top:1rem}.tl div{display:grid;grid-template-columns:130px 1fr;gap:1rem;padding:.8rem 0;border-top:1px solid var(--line)}.tl b{font:700 1.2rem var(--h);text-transform:uppercase}.tl span{color:var(--mut);font-size:.92rem}
+.nc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}.nc .card h3{color:var(--no);margin-bottom:.4rem}.nc .card p{font-size:.9rem;color:var(--mut)}
+/* ===== MILE ASSISTANT ===== */
+#mile-fab{position:fixed;right:clamp(14px,2.4vw,28px);bottom:clamp(14px,2.4vw,28px);z-index:80;width:68px;height:68px;border-radius:50%;border:0;cursor:pointer;background:none;padding:0}
+#mile-fab .orb{width:68px;height:68px;margin:0}#mile-fab .orb svg{width:26px}#mile-fab .orb::before{inset:-4px}#mile-fab .orb::after{inset:6px}
+#mile-fab::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--y);animation:rp 2.4s infinite}@keyframes rp{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+#mile-fab .tip{position:absolute;right:78px;top:50%;translate:0 -50%;background:var(--y);color:#111;font:700 1.05rem var(--h);letter-spacing:.05em;text-transform:uppercase;padding:.35rem .8rem;border-radius:8px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+#mile-fab .tip::after{content:"";position:absolute;right:-5px;top:50%;translate:0 -50%;border:6px solid transparent;border-left-color:var(--y);border-right:0}
+#mile.open~#mile-fab{display:none}
+#mile{position:fixed;right:clamp(10px,2.4vw,28px);bottom:clamp(10px,2.4vw,28px);z-index:90;width:min(408px,calc(100vw - 20px));max-height:min(720px,calc(100svh - 90px));display:none;flex-direction:column;border-radius:24px;background:#0B0F14;color:#F2EFE6;border:1px solid rgba(255,255,255,.16);box-shadow:0 40px 90px -10px rgba(0,0,0,.7),0 0 0 1px rgba(255,196,0,.18);overflow:hidden}
+#mile.open{display:flex;animation:up .45s var(--ease)}@keyframes up{from{opacity:0;transform:translateY(30px) scale(.96)}}
+.mh{display:flex;align-items:center;gap:.7rem;padding:.8rem 1rem;border-bottom:1px solid rgba(255,255,255,.1);background:linear-gradient(#141A21,#0B0F14)}
+.mh b{font:800 1.4rem var(--h);letter-spacing:.06em;text-transform:uppercase}.mh small{display:block;font:500 .66rem var(--m);color:#98A2AA;letter-spacing:.06em}.mh .sp{margin-left:auto}
+.mh button{border:1px solid rgba(255,255,255,.18);background:none;color:#F2EFE6;border-radius:99px;min-width:32px;height:32px;cursor:pointer;font-weight:600;font-size:.8rem;padding:0 .6rem}.mh button[aria-pressed=true]{background:var(--y);color:#111;border-color:var(--y)}
+.mh .lang{display:flex;gap:3px}
+.mh,.mchips,.mbar,.mstage{flex:none}.mlog{min-height:0}.mstage{display:grid;justify-items:center;padding:.7rem 1rem 0;position:relative}.mstage .orb{width:76px;height:76px;margin:.3rem 0}.mstage .orb svg{width:32px}
+.mstat{font:500 .72rem var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--y);min-height:1.2em}
+.mlog{flex:1;overflow-y:auto;padding:.4rem 1rem .6rem;display:grid;gap:.55rem;align-content:start;min-height:120px;scrollbar-width:thin}
+.mlog .m{max-width:92%;padding:.6rem .85rem;border-radius:14px;font-size:.92rem;line-height:1.45;animation:bi .4s var(--ease) both}
+.mlog .m.u{justify-self:end;background:#222A32;border-bottom-right-radius:3px}.mlog .m.a{background:#FFC400;color:#111;border-bottom-left-radius:3px}
+.mlog .m button{display:block;margin-top:.5rem;background:#111;color:var(--y);border:0;border-radius:99px;padding:.3rem .8rem;font:700 .95rem var(--h);letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+.mlog .m .rp{display:inline-block;margin-left:.4rem;cursor:pointer;opacity:.7}
+.mchips{display:flex;gap:.4rem;overflow-x:auto;padding:.2rem 1rem .6rem;scrollbar-width:none}.mchips button{flex:none;border:1px solid rgba(255,255,255,.2);background:#141A21;color:#F2EFE6;border-radius:99px;padding:.3rem .8rem;font-size:.8rem;cursor:pointer;transition:.2s}.mchips button:hover{border-color:var(--y);color:var(--y)}
+.mbar{display:flex;gap:.5rem;padding:.7rem 1rem 1rem;border-top:1px solid rgba(255,255,255,.1);align-items:center}
+.mbar input{flex:1;min-width:0;background:#141A21;border:1px solid rgba(255,255,255,.16);color:#F2EFE6;border-radius:99px;padding:.6rem 1rem;font:inherit;font-size:.92rem}.mbar input:focus{outline:2px solid var(--y);border-color:transparent}
+.mmic{width:50px;height:50px;border-radius:50%;border:0;background:var(--y);color:#111;cursor:pointer;display:grid;place-items:center;flex:none;position:relative}.mmic svg{width:22px}
+.mmic.live{background:#E5202E;color:#fff}.mmic.live::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #E5202E;animation:rp 1.2s infinite}
+.msend{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:none;color:#F2EFE6;cursor:pointer;flex:none}
+#toast{position:fixed;left:50%;bottom:26px;translate:-50% 30px;z-index:120;background:#111;color:#fff;border:1px solid var(--y);padding:.7rem 1.1rem;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:.35s var(--ease);max-width:min(92vw,520px);text-align:center}#toast.on{opacity:1;translate:-50% 0}
+@media(max-width:960px){.pin .wrap,.crit,.vox,.aud,.rep,.rules{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.phonewrap{position:static}.phone{max-height:none}.hud{display:none}#story{height:640vh}.scene{aspect-ratio:4/3}.tabs a{padding:.3rem .6rem}.hide-s{display:none}}
+@media(max-width:700px){.hero::after{background:linear-gradient(180deg,rgba(6,8,11,.72),rgba(6,8,11,.86) 60%,var(--bg))}.kpi b{font-size:2.2rem}}
+@media(max-width:560px){.logo span{display:none}.panelrow{grid-template-columns:1fr}#mile-fab .tip{display:none}.tl div{grid-template-columns:1fr;gap:.2rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.strip i{transform:none}}
+</style></head>
+<body class="v-landing">
+<header class="top" id="top">
+  <a class="logo" href="#home" aria-label="MileZero home"><svg viewBox="0 0 26 32" aria-hidden="true"><path d="M1 31V13C1 6 6 1 13 1s12 5 12 12v18z" fill="#FFC400"/><rect x="1" y="17" width="24" height="14" fill="#F4F2EA"/><text x="13" y="29" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="13" fill="#111">0</text></svg><span>MILE<em>ZERO</em></span></a>
+  <nav class="tabs" aria-label="Pages"><a href="#home" id="t-land">Story</a><a href="#console" id="t-cons">Console</a></nav>
+  <button class="hbtn" id="nightBtn" aria-pressed="false" hidden>Night<span class="hide-s"> &amp; rain</span> view</button>
+  <button class="hbtn mile" data-mile><i class="dot"></i><span class="hide-s">Ask&nbsp;</span>Mile</button>
+</header>
+
+<!-- ================= LANDING ================= -->
+<main class="view on" id="v-landing">
+<section class="hero">
+  <canvas id="hc" aria-hidden="true"></canvas>
+  <div class="hero-in">
+    <p class="eyebrow">Tamil Nadu highway pilot · 20 km · 20 kilometre stones</p>
+    <h1>Every kilometre stone <em>already knows</em> where to go.</h1>
+    <p class="lead">MileZero pre-computes a recommended hospital, based on verified criteria, for every kilometre stone of a highway. A corridor audit then shows exactly where the nearest hospital doesn't meet those criteria.</p>
+    <div class="cta-row"><a class="btn y" href="#console">Open the corridor console →</a><button class="btn g" data-mile>Talk to Mile · தமிழ் · हिन्दी</button><button class="btn g" id="rainBtn" aria-pressed="false">Rain: off</button></div>
+    <p class="note">Corridor, hospitals and phone numbers shown are a fictional demonstration dataset. Real figures come from the real corridor, after phone verification.</p>
+  </div>
+  <div class="hud" aria-hidden="true"><div>NOW PASSING<b id="hkm">KM 07</b></div><div id="hrec">Scanning…</div></div>
+  <div class="scrollcue" aria-hidden="true">Scroll<i></i></div>
+</section>
+<div class="tick" aria-hidden="true"><div id="tick"></div></div>
+
+<section class="s" id="l-gap"><div class="wrap">
+  <p class="eyebrow">The gap</p>
+  <h2 class="rv">Who is hurt, and how they reach care</h2>
+  <div class="stats">
+    <div class="stat"><b data-n="11755" data-f="c">0</b><p>two-wheeler deaths in Tamil Nadu in 2025, the highest in India.</p><div class="src"><a href="https://www.dtnext.in/news/tamilnadu/9-out-of-10-road-fatalities-in-tn-involve-two-wheeler-users-pedestrians" target="_blank" rel="noopener">DT Next</a></div></div>
+    <div class="stat"><b data-n="88.7" data-f="p">0</b><p>of the state's road deaths were two-wheeler users and pedestrians.</p><div class="src"><a href="https://www.dtnext.in/news/tamilnadu/9-out-of-10-road-fatalities-in-tn-involve-two-wheeler-users-pedestrians" target="_blank" rel="noopener">DT Next</a></div></div>
+    <div class="stat"><b><span data-n="95">0</span><small style="font-size:.4em;color:var(--mut)"> / 920</small></b><p>trauma patients arrived by ambulance. Most came by three-wheeler (53.2%) or car (30.8%).</p><div class="src"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11563236" target="_blank" rel="noopener">JETS 2024</a> · one Kerala centre, may not generalise</div></div>
+    <div class="stat"><b data-n="4" data-f="i">0</b><p>cases where the hospital got advance notice. About 2% of first responders had any trauma training.</p><div class="src"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11563236" target="_blank" rel="noopener">JETS 2024</a> · self-reported</div></div>
+  </div>
+  <div class="caveats rv">
+    <div class="cav"><b>What we claim.</b> A destination, pre-notification and first-aid gap, not a time saving. 98% of patients in that study still reached care within the golden hour.</div>
+    <div class="cav"><b>What is contested.</b> The golden hour itself is debated, and the best bypass policy for the most severe cases is undecided (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7046133" target="_blank" rel="noopener">Delhi study</a>).</div>
+    <div class="cav"><b>What exists.</b> NK-48 maps ambulances to empanelled hospitals; NHAI runs a highway ambulance network. We found no public roadside QR service for bystanders. Our search was not exhaustive.</div>
+  </div>
+</div></section>
+
+<section id="story" aria-label="How a kilometre stone works">
+  <div class="pin"><div class="wrap">
+    <div>
+      <p class="eyebrow">Thirty seconds on a highway</p>
+      <ol class="steps" id="steps"></ol>
+      <p id="sd"></p><div class="prog"><i id="sprog"></i></div>
+    </div>
+    <div class="scene" id="scene" data-step="1" role="img" aria-label="Illustration of the five steps">
+      <svg viewBox="0 0 640 512">
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070B"/><stop offset="1" stop-color="#151C26"/></linearGradient><linearGradient id="bm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFC400" stop-opacity=".0"/><stop offset="1" stop-color="#FFC400" stop-opacity=".55"/></linearGradient></defs>
+        <rect width="640" height="512" fill="url(#sky)"/>
+        <g fill="#fff" opacity=".7"><circle cx="60" cy="50" r="1.4"/><circle cx="170" cy="90" r="1"/><circle cx="300" cy="40" r="1.3"/><circle cx="420" cy="80" r="1"/><circle cx="560" cy="48" r="1.4"/><circle cx="500" cy="120" r="1"/></g>
+        <path d="M0 250 L120 205 L210 240 L330 190 L470 245 L560 210 L640 240 V300 H0z" fill="#0B1017"/>
+        <path d="M0 512V340L640 300V512z" fill="#171C22"/><path d="M0 345L640 305" stroke="#FFC400" stroke-width="3" stroke-dasharray="26 18" fill="none"/>
+        <path d="M0 512V470L640 440V512z" fill="#0F1318"/>
+        <!-- stone -->
+        <g transform="translate(470 175)"><path d="M0 150V50C0 20 22 0 50 0s50 20 50 50v100z" fill="#F4F2EA"/><path d="M0 50C0 20 22 0 50 0s50 20 50 50v18H0z" fill="#FFC400"/><text x="50" y="60" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="20" fill="#111">NH 544</text><text x="50" y="130" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="64" fill="#111">12</text><rect x="14" y="76" width="72" height="3" fill="#111" opacity=".25"/></g>
+        <!-- bike fallen -->
+        <g transform="translate(110 372) rotate(-9)"><g data-from="1" class="bike on"><circle cx="0" cy="40" r="34" fill="none" stroke="#C7CDD3" stroke-width="7"/><circle cx="110" cy="40" r="34" fill="none" stroke="#C7CDD3" stroke-width="7"/><path d="M0 40L40 0H80L110 40M40 0L55 40H110" stroke="#E5202E" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M78 -2l16-14" stroke="#C7CDD3" stroke-width="7" stroke-linecap="round"/></g></g>
+        <g data-from="1" class="on" transform="translate(70 395)"><ellipse cx="55" cy="9" rx="52" ry="6" fill="#000" opacity=".4"/></g>
+        <!-- hazard -->
+        <g data-from="2"><polygon class="hz" points="560,330 580,296 600,330" fill="none" stroke="#FFC400" stroke-width="4"/><text x="580" y="326" text-anchor="middle" class="hz" fill="#FFC400" font-weight="700" font-size="22">!</text></g>
+        <!-- person -->
+        <g data-from="2" transform="translate(360 270)"><circle cx="30" cy="22" r="20" fill="#E8B88A"/><path d="M0 130c0-45 10-80 30-80s30 35 30 80z" fill="#2F6BFF"/><rect x="8" y="128" width="16" height="50" rx="6" fill="#1A2740"/><rect x="36" y="128" width="16" height="50" rx="6" fill="#1A2740"/></g>
+        <!-- phone + beam -->
+        <g data-from="3" data-to="4"><polygon class="beam" points="452,318 520,224 580,236 520,350" fill="url(#bm)" transform="translate(-40 -20)"/><g transform="translate(396 292) rotate(-14)"><rect width="46" height="82" rx="9" fill="#0B0E12" stroke="#fff" stroke-width="3"/><rect x="6" y="10" width="34" height="58" rx="3" fill="#FFC400"/><path d="M12 30h22M12 40h14" stroke="#111" stroke-width="3"/></g></g>
+        <!-- decision card -->
+        <g data-from="4" data-to="4" class="mcard"><rect x="120" y="70" width="400" height="300" rx="18" fill="#fff"/><rect x="120" y="70" width="400" height="54" rx="18" fill="#FFC400"/><rect x="120" y="100" width="400" height="24" fill="#FFC400"/><text x="142" y="107" font-family="Barlow Condensed" font-weight="800" font-size="30" fill="#111">KM 12 · NH 544</text><rect x="142" y="140" width="356" height="52" rx="10" fill="#D0202D"/><text x="320" y="176" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="30" fill="#fff">CALL 108 NOW</text><text x="142" y="224" font-family="IBM Plex Mono" font-size="12" fill="#59626B" letter-spacing="1">RECOMMENDED HOSPITAL</text><text x="142" y="256" font-family="Barlow Condensed" font-weight="700" font-size="32" fill="#111">Marudhu Govt Taluk Hospital</text><text x="142" y="282" font-family="IBM Plex Sans" font-size="14" fill="#444">about 7 min · verified 3 Dec 2026</text><g font-family="IBM Plex Mono" font-size="11" font-weight="600" fill="#0A6B43"><rect x="142" y="300" width="94" height="22" rx="11" fill="#E4F4EC"/><text x="189" y="315" text-anchor="middle">DESIGNATED</text><rect x="244" y="300" width="94" height="22" rx="11" fill="#E4F4EC"/><text x="291" y="315" text-anchor="middle">ED CONFIRMED</text><rect x="346" y="300" width="78" height="22" rx="11" fill="#E4F4EC"/><text x="385" y="315" text-anchor="middle">TRAUMA L3</text></g><text x="142" y="352" font-family="IBM Plex Sans" font-size="10" fill="#59626B">Recommendation based on verified criteria; clinical pathway pending formal approval.</text></g>
+        <!-- audit -->
+        <g data-from="5" id="sceneAudit"><rect x="80" y="70" width="480" height="300" rx="18" fill="#0E1319" stroke="#2A323B"/><text x="104" y="106" font-family="IBM Plex Mono" font-size="12" fill="#FFC400" letter-spacing="2">CORRIDOR INTELLIGENCE REPORT</text><g id="sceneBars"></g><text x="104" y="352" font-family="IBM Plex Sans" font-size="12" fill="#98A2AA">Nearest-hospital status at each of the 20 kilometre stones</text></g>
+      </svg>
+    </div>
+  </div></div>
+</section>
+
+<section class="s" id="l-crit"><div class="wrap crit">
+  <div><p class="eyebrow">Not a guess</p><h2 class="rv">Unknown is never shown as available.</h2>
+  <p class="rv" style="margin-top:1.2rem;color:#D9D6CC">A bystander can't see which hospitals are designated under the Cashless Treatment Scheme 2025, and the nearest one may lack what the patient needs. So every hospital carries a scorecard. Each field is <b>Verified</b>, <b>Not verified</b> or <b>Unavailable</b>, and only a hospital that passes the whole rule file can be recommended.</p>
+  <div class="three rv"><span class="chip c-ok">Verified</span><span class="chip c-unk">Not verified</span><span class="chip c-no">Unavailable</span></div>
+  <p class="rv mut" style="margin-top:1.2rem;font-size:.9rem">Central-scheme designation and NK-48 empanelment are tracked as separate fields, because their interaction in Tamil Nadu is unconfirmed.</p></div>
+  <div class="cl" id="critList"><h4>Scorecard · Marudhu Govt Taluk Hospital</h4>
+    <div class="cr" style="--i:0;--c:var(--ok)"><span class="tk">✓</span>Central-scheme designation<i class="c-ok">VERIFIED</i></div>
+    <div class="cr" style="--i:1;--c:var(--ok)"><span class="tk">✓</span>Emergency department, confirmed by phone<i class="c-ok">VERIFIED</i></div>
+    <div class="cr" style="--i:2;--c:var(--ok)"><span class="tk">✓</span>Trauma tier from an official record<i class="c-ok">VERIFIED</i></div>
+    <div class="cr" style="--i:3;--c:var(--ok)"><span class="tk">✓</span>Emergency phone tested<i class="c-ok">VERIFIED</i></div>
+    <div class="cr" style="--i:4;--c:var(--ok)"><span class="tk">✓</span>Last verified within 90 days<i class="c-ok">3 DEC 2026</i></div>
+  </div>
+</div></section>
+
+<section class="s" id="l-voice" style="background:var(--bg2)"><div class="wrap vox">
+  <div><p class="eyebrow">Meet Mile</p><h2 class="rv">A voice guide for the person who stopped.</h2>
+  <p class="rv" style="margin-top:1.2rem;color:#D9D6CC">Hands busy, phone cracked, English not their first language. Mile listens in Tamil, Hindi or English, tells you to call 108/112 first, then reads the recommended hospital for the kilometre stone aloud.</p>
+  <ul class="vlist rv"><li><span><b>Speaks and listens</b> in Tamil, Hindi and English. It follows the language you speak, so there is nothing to configure.</span></li><li><span><b>Reads the card aloud</b> from the same rule file as the screen. Rules, not ML, so every answer is auditable.</span></li><li><span><b>Never judges severity.</b> It won't diagnose; first-aid lines are drafts until a clinician signs them off.</span></li><li><span><b>Honest fallback.</b> Voice needs a signal and a browser with speech support. The printed panel works without either.</span></li></ul>
+  <div class="cta-row"><button class="btn y" data-mile>Try Mile now</button></div></div>
+  <div class="vdemo rv"><div class="vd-top"><span>Mile · voice guide</span><span id="vdLang">EN</span></div>
+    <div class="orb live" id="vdOrb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+    <div class="wv" id="vdWave" aria-hidden="true"></div><div class="bub" id="vdBub" aria-live="polite"></div>
+    <div class="lpills" id="vdPills"><button aria-pressed="true" data-i="0">English</button><button aria-pressed="false" data-i="1">தமிழ்</button><button aria-pressed="false" data-i="2">हिन्दी</button></div></div>
+</div></section>
+
+<section class="s" id="l-audit"><div class="wrap aud">
+  <div><p class="eyebrow">The proof</p><h2 class="rv">The audit shows where the nearest hospital isn't the answer.</h2>
+  <p class="rv mut" style="margin-top:1.2rem">For each stone, MileZero compares the nearest hospital with the nearest one that meets the criteria, then reruns the whole audit at three thresholds so no result hangs on one disputed number. We don't claim lives saved. We measure the gap.</p>
+  <div class="bigs"><div class="big"><b id="lA1">0</b><span>of 20 stones have a nearest hospital that is unsuitable or unverified</span></div><div class="big"><b><span id="lA2">0</span><small style="font-size:.4em"> min</small></b><span>largest destination time difference</span></div></div>
+  <div class="cta-row"><a class="btn y" href="#console">Run the audit yourself →</a></div></div>
+  <div><div class="strip" id="strip" aria-label="Status of the nearest hospital at each stone"></div><div class="lg"><span style="--c:var(--ok)">Nearest meets criteria</span><span style="--c:var(--unk)">Nearest unverified</span><span style="--c:var(--no)">Nearest does not meet</span></div><p class="mut" style="font-size:.78rem;margin-top:.8rem;font-family:var(--m)">Demonstration dataset. Bar height = extra minutes to reach a hospital that meets the criteria.</p></div>
+</div></section>
+
+<section class="s" id="l-limits" style="background:var(--bg2)"><div class="wrap">
+  <p class="eyebrow">Honest by design</p><h2 class="rv">What we do not claim</h2>
+  <div class="limits">
+    <div class="cl rv"><h3>Not claimed</h3><p>Lives saved. Improvement figures before measurement. Live hospital availability. Final clinical rules. A tamper-proof QR. Anything about treatment at non-designated hospitals.</p></div>
+    <div class="cl rv"><h3>Known failures</h3><p>No signal, so only the printed text works. Stale hospital tables. Night and rain visibility. Tamil audio comprehension. Routing estimates aren't live traffic. Real victims can't be tested.</p></div>
+    <div class="cl rv"><h3>Still unverified</h3><p>The hackathon rules and dates, the cashless SOP text, how NK-48 and the central scheme interact in Tamil Nadu, the exact pilot stretch, hospital list availability, panel cost and clinician approval.</p></div>
+  </div></div></section>
+<footer><div class="wrap"><p><b>Recommendation based on verified criteria; clinical pathway pending formal approval.</b></p><p style="margin-top:.6rem">Good Samaritan rules: <a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2211227" target="_blank" rel="noopener">PIB</a> · Cashless Treatment Scheme 2025: <a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2220125" target="_blank" rel="noopener">PIB</a> · Road Safety Hackathon 2027 (IIT Madras), Theme 3. Hospital names, phone numbers and verification dates in this demo are fictional.</p></div></footer>
+</main>
+
+<!-- ================= CONSOLE ================= -->
+<main class="view" id="v-console">
+<div class="chead"><div class="wrap">
+  <p class="eyebrow">Corridor console</p>
+  <h2>NH 544 pilot corridor</h2>
+  <div class="sub"><span class="tag">Pilot stretch: Perundurai approach to Erode · 20 km</span><span class="tag o">Rules rules_v1 · reviewer: pending clinician approval</span><span class="tag o">Demo dataset · as of 20 Dec 2026</span></div>
+  <div class="kpis" id="kpis"></div>
+</div></div>
+<div class="subnav"><div class="wrap" id="subnav"><button data-t="c-near" class="on">Find hospital</button><button data-t="c-map">Corridor</button><button data-t="c-score">Scorecard</button><button data-t="c-report">Audit report</button><button data-t="c-rules">Rule file</button><button data-t="c-int">Integrity &amp; failures</button><button data-t="c-scale">Scale &amp; upkeep</button><button data-t="c-claim">Not claimed</button></div></div>
+
+<section class="c" id="c-near"><div class="wrap">
+  <p class="eyebrow">Anywhere in Tamil Nadu</p>
+  <h2>Find hospitals near you</h2>
+  <p class="lede">Type any area, town or landmark (for example Kuniyamuthur), or use your location. Hospitals are sorted by estimated drive time: within 5 minutes first, then 10, then 20. Hospitals farther than that stay hidden until you ask.</p>
+  <form class="nb-form" id="nbForm" autocomplete="off"><input id="nbQ" type="text" placeholder="Area, town or landmark in Tamil Nadu" aria-label="Place in Tamil Nadu"><button class="btn" type="submit">Search</button><button class="hbtn" type="button" id="nbGps">&#128205; Use my location</button></form>
+  <div id="nbAlts"></div>
+  <div class="nb-stat" id="nbStat" role="status">Emergency? Call 108 or 112 first.</div>
+  <div class="nb-grid"><div class="card nb-mapcard"><div id="nbMap" role="region" aria-label="Map of nearby hospitals"></div><div class="mapleg"><span style="--c:#E5202E">Your search point</span><span style="--c:#0C8A58">Within 5 min</span><span style="--c:#2F6FDE">5 to 10 min</span><span style="--c:#A96F00">10 to 20 min</span></div></div><div id="nbList"></div></div>
+  <p class="note">Live data from OpenStreetMap, not the verified-criteria corridor below. Drive times are road estimates without live traffic. Addresses and phone numbers come from the map and can be incomplete, so use Directions (exact pin) and call before travelling. In an emergency, call 108 or 112 first.</p>
+</div></section>
+
+<div class="wrap" id="c-map"><div class="grid">
+  <div style="display:grid;gap:1.4rem">
+    <div class="card"><h3>Corridor map <small>schematic, not to scale · click a stone or hospital</small></h3>
+      <div class="mapbox"><svg id="map" viewBox="0 0 1000 330" role="img" aria-label="Schematic of the 20 km corridor with hospitals"></svg></div>
+      <div class="mapleg"><span style="--c:var(--ok)">Meets criteria</span><span style="--c:var(--unk)">Unverified / unknown</span><span style="--c:var(--no)">Does not meet</span><span style="--c:var(--ok)">Solid green = recommended route</span><span style="--c:var(--mut)">Dashed = route to the nearest</span></div>
+      <div class="rail" id="rail" role="group" aria-label="Kilometre stones 1 to 20"></div>
+      <div class="railbar"><button class="hbtn" id="prev">← Previous</button><button class="hbtn" id="next">Next →</button><button class="hbtn" id="playBtn" aria-pressed="false">▶ Drive the corridor</button><span class="kbd">tip: use ← → keys</span></div>
+    </div>
+    <div class="card"><h3>Marker panel <small>the printed fallback, retroreflective · works with no signal</small></h3>
+      <div class="panelrow"><div class="panel" id="panel"></div><div class="pinfo" id="pinfo"></div></div>
+    </div>
+  </div>
+  <div class="phonewrap"><div class="phone" id="phone"><div class="pscroll ph" id="pcard"></div><div class="phtools"><button id="lEn" aria-pressed="true">English</button><button id="lTa" aria-pressed="false">தமிழ்</button><button id="lHi" aria-pressed="false">हिन्दी</button><button id="readBtn">🔊 Read</button></div></div>
+  <p class="mut" style="font-size:.78rem;margin-top:.8rem;text-align:center">What a bystander sees after scanning. No login, forms, ads or animations. Call and Directions buttons work: calls open your phone’s dialer, Directions opens Google Maps.</p></div>
+</div></div>
+
+<section class="c" id="c-score"><div class="wrap"><h2>Hospital scorecard</h2><p class="lede">Every record is marked Verified, Not verified or Unavailable. An unknown capability is never shown as available. Click a row to find it on the map.</p><div class="tw"><table><thead><tr><th>Hospital<th>Central scheme<th>NK-48<th>ED by phone<th>Trauma tier<th>Phone tested<th>Last verified<th>Record<th>Meets criteria<th>Recommended at</tr></thead><tbody id="sct"></tbody></table></div></div></section>
+
+<section class="c" id="c-report"><div class="wrap"><h2>Corridor Intelligence Report</h2><p class="lede">Per stone: nearest hospital versus the nearest one that meets the defined criteria, with the drive-time difference. Computed live from the dataset and your rule file. These are demonstration numbers; real figures come from the real corridor.</p>
+<div class="rep"><div class="hl"><div class="big card"><b id="r1">0</b><span>of 20 stones have a nearest hospital that is unsuitable or unverified</span></div><div class="big card"><b><span id="r2">0</span><small style="font-size:.4em"> min</small></b><span id="r2s">largest destination time difference</span></div>
+<div class="card"><h3>Same audit, three thresholds</h3><p class="mut" style="font-size:.85rem">Stones where the recommended hospital is within T extra minutes of the nearest.</p><div class="thr" id="thr"></div></div></div>
+<div class="card"><h3>Minutes to hospital, per stone <small>left bar = nearest · right green bar = nearest that meets criteria</small></h3><svg class="chart" id="chart" viewBox="0 0 760 330"></svg><div class="mapleg"><span style="--c:var(--ok)">Nearest meets criteria</span><span style="--c:var(--unk)">Nearest unverified</span><span style="--c:var(--no)">Nearest does not meet</span></div></div></div></div></section>
+
+<section class="c" id="c-rules"><div class="wrap"><h2>Versioned rule file</h2><p class="lede">All parameters, including bypass_threshold_minutes, are experimental and configurable. No rule is used on a real victim without clinician approval. Change one and the whole console recomputes.</p>
+<div class="rules"><pre class="json" id="json"></pre><div class="card ctl">
+<label>Bypass threshold<span>Extra minutes allowed beyond the nearest hospital before the card hands the decision to the 108/112 operator.</span><div class="seg" id="s-thr"></div></label>
+<label>Minimum trauma tier<span>L1 is highest. A hospital below this tier does not meet the criteria.</span><div class="seg" id="s-tier"></div></label>
+<label>Maximum record age<span>Older verifications are treated as unknown.</span><div class="seg" id="s-age"></div></label>
+<label>Require emergency phone tested<div class="seg" id="s-ph"></div></label>
+<p class="mut" style="font-size:.82rem">No ML. The system is rule-based and auditable, which suits a life-safety tool.</p></div></div></div></section>
+
+<section class="c" id="c-int"><div class="wrap"><h2>Integrity &amp; honest failures</h2><p class="lede">Signed IDs block forged markers, not a swapped sticker. The printed official domain and physical inspection cover that.</p>
+<div class="cards3">
+<div class="card"><h3>Signed marker IDs</h3><p>Every QR carries an HMAC-signed ID over HTTPS, plus a "report damaged marker" link.</p><div class="hm" id="hmac">computing…</div><div class="mt"><b>Limit</b>Blocks forged IDs. Does not stop a sticker swapped over a real panel.</div></div>
+<div class="card"><h3>No signal</h3><p>A QR can't load without a network.</p><div class="mt"><b>Mitigation</b>The panel prints the hospital name, emergency phone, 108/112 and the verified date. The printed text is the real fallback.</div></div>
+<div class="card"><h3>Stale hospital table</h3><p>Capabilities change; phones go dead.</p><div class="mt"><b>Mitigation</b>Every panel shows its last-verified date. Old records fall back to unknown, never to available.</div></div>
+<div class="card"><h3>Night &amp; rain</h3><p>Visibility is untested at scale.</p><div class="mt"><b>Test plan</b>Retroreflective sheeting; daylight, low-light and splash scan tests. Try the Night &amp; rain view above.</div></div>
+<div class="card"><h3>Tamil audio comprehension</h3><p>Draft Tamil text needs native review; speech quality varies by device.</p><div class="mt"><b>Mitigation</b>Text is always visible. Audio is optional.</div></div>
+<div class="card"><h3>Routing &amp; people</h3><p>Drive times aren't live traffic. Real victims can't be tested.</p><div class="mt"><b>Mitigation</b>Usability tests with 10-15 non-medical people on low-end phones throttled to 3G.</div></div>
+</div></div></section>
+
+<section class="c" id="c-scale"><div class="wrap"><h2>Scale &amp; upkeep</h2><p class="lede">Install nothing on highway infrastructure without permission. Cost isn't priced yet.</p>
+<div class="flow"><div><b>Road line</b><p>OSM road line for the new corridor.</p></div><div><b>Hospital table</b><p>NK-48 list, or 15-20 hospitals verified by phone.</p></div><div><b>Run pipeline</b><p>Drive times, rule file, one JSON record per stone.</p></div><div><b>Print</b><p>Printable sheet of marker panels.</p></div><div><b>Verify</b><p>Phone-verify, date, install with permission.</p></div></div>
+<div class="tl"><div><b>Monthly</b><span>Hospital contact checks (proposed pilot interval).</span></div><div><b>On change</b><span>Update when official lists change.</span></div><div><b>Quarterly</b><span>Route audits and physical QR checks.</span></div><div><b>Roadmap, not built</b><span>Hospital acceptance confirmation, an operator dashboard, a neighbouring-marker fallback. Any 108/112 link needs formal approval.</span></div><div><b>Partners (proposed)</b><span>State highways wing, district road safety committee, TN's emergency care programme.</span></div></div></div></section>
+
+<section class="c" id="c-claim"><div class="wrap"><h2>What we do not claim</h2><p class="lede">We measure the audit numbers, median scan-to-decision time in user tests, the share of hospital records phone-verified, and scans per marker in the pilot.</p>
+<div class="nc"><div class="card"><h3>Never claimed</h3><p>Lives saved. Improvement figures before measurement. Live hospital availability. Final clinical rules. A tamper-proof QR. Anything about treatment at non-designated hospitals.</p></div><div class="card"><h3>Unverified</h3><p>The hackathon rules and dates, the cashless notification and SOP text, the NK-48 and central scheme interaction in TN, the pilot stretch against the TN Highways blackspot list, hospital list availability, panel cost and clinician approval.</p></div></div></div></section>
+<footer><div class="wrap"><p><b>Recommendation based on verified criteria; clinical pathway pending formal approval.</b></p><p style="margin-top:.6rem">Corridor, hospital names, phone numbers and verification dates are a fictional demonstration dataset. Drive times are estimates, not live traffic.</p></div></footer>
+</main>
+
+<!-- ================= MILE ================= -->
+<aside id="mile" aria-label="Mile voice guide">
+  <div class="mh"><div><b>Mile</b><small>VOICE GUIDE · RULE-BASED</small></div><span class="sp"></span><div class="lang" id="mLang"><button data-l="en" aria-pressed="true" title="English">EN</button><button data-l="ta" aria-pressed="false" title="Tamil">த</button><button data-l="hi" aria-pressed="false" title="Hindi">हि</button></div><button id="mMute" aria-pressed="false" title="Mute spoken replies">🔊</button><button id="mClose" aria-label="Close">✕</button></div>
+  <div class="mstage"><div class="orb" id="mOrb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><div class="wv" id="mWave"></div><div class="mstat" id="mStat">Tap the mic and speak</div></div>
+  <div class="mlog" id="mLog" aria-live="polite"></div>
+  <div class="mchips" id="mChips"></div>
+  <form class="mbar" id="mForm"><button type="button" class="mmic" id="mMic" aria-label="Speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="mIn" autocomplete="off" placeholder="Ask: which hospital at km 12?" aria-label="Type a question"><button class="msend" aria-label="Send">➤</button></form>
+</aside>
+<button id="mile-fab" data-mile aria-label="Open Mile voice guide"><span class="tip">Ask Mile</span><div class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div></button>
+<div id="dial" role="dialog" aria-modal="true" aria-labelledby="dialT"><div class="sh"><h4 id="dialT"></h4><div class="nm" id="dialN"></div><p id="dialP"></p><div class="row"><a class="go" id="dialGo" href="#">Open dialer</a><button class="alt" id="dialCopy" type="button">Copy number</button><button class="alt" id="dialX" type="button">Cancel</button></div></div></div>
+<div id="toast" role="status"></div>
+
+<script>// Copyright (c) 2009 Kazuhiko Arase
+// Licensed under the MIT license:
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});</script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const toast=(m,ms=2800)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms)};
+const fmtD=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'none';
+
+/* ================= DATA: fictional demonstration corridor ================= */
+const AS_OF=new Date('2026-12-20');
+const HOSP=[
+ {id:'A',name:'Kongu Road Primary Health Centre',short:'Kongu Rd PHC',pos:1.2,off:.4,side:-1,phone:'0424 400 0111',sch:'no',nk:'no',ed:'no',tier:'none',ph:'yes',date:'2026-11-18',status:'verified'},
+ {id:'B',name:'Annai Maternity & Nursing Home',short:'Annai Nursing Home',pos:4.6,off:.9,side:1,phone:'0424 400 0122',sch:'unknown',nk:'unknown',ed:'unknown',tier:'unknown',ph:'unknown',date:null,status:'not_verified'},
+ {id:'C',name:'Marudhu Government Taluk Hospital',short:'Marudhu Taluk GH',pos:7.8,off:.6,side:-1,phone:'0424 400 0133',sch:'yes',nk:'yes',ed:'yes',tier:'L3',ph:'yes',date:'2026-12-03',status:'verified'},
+ {id:'D',name:'Sri Velan Clinic & Diagnostics',short:'Sri Velan Clinic',pos:11.5,off:.3,side:1,phone:'0424 400 0144',sch:'no',nk:'no',ed:'no',tier:'none',ph:'yes',date:'2026-10-29',status:'verified'},
+ {id:'E',name:'Cauvery Trauma & Multispeciality Hospital',short:'Cauvery Trauma',pos:15.9,off:1.4,side:-1,phone:'0424 400 0155',sch:'yes',nk:'yes',ed:'yes',tier:'L2',ph:'yes',date:'2026-11-27',status:'verified'},
+ {id:'F',name:'Erode Bypass Rural Medical Centre',short:'Erode Bypass RMC',pos:18.7,off:.5,side:1,phone:'0424 400 0166',sch:'yes',nk:'unknown',ed:'yes',tier:'unknown',ph:'unknown',date:'2026-09-02',status:'unavailable'}
+];
+const rules={version:'rules_v1',reviewer:'pending clinician approval',reviewed_on:null,min_tier:'L3',require_scheme_designation:true,require_nk48:false,require_ed_confirmed:true,require_phone_tested:true,max_record_age_days:90,bypass_threshold_minutes:5,routing:'estimate, not live traffic'};
+const TIER={L1:1,L2:2,L3:3,L4:4,none:9};
+let M=[],km=12,lang='en';
+
+function evalH(h){const f=[],u=[];const chk=(v,l)=>{if(v==='no')f.push(l);else if(v!=='yes')u.push(l)};
+ if(rules.require_scheme_designation)chk(h.sch,'scheme');if(rules.require_nk48)chk(h.nk,'nk48');if(rules.require_ed_confirmed)chk(h.ed,'ed');
+ if(h.tier==='unknown')u.push('tier');else if(TIER[h.tier]>TIER[rules.min_tier])f.push('tier');
+ if(rules.require_phone_tested)chk(h.ph,'phone');
+ if(!h.date)u.push('date');else if((AS_OF-new Date(h.date))/864e5>rules.max_record_age_days)u.push('stale');
+ if(h.status!=='verified')u.push('record');
+ h.crit=f.length?'no':u.length?'unknown':'yes';h.fails=f;h.unk=u}
+const drive=(m,h)=>Math.abs(h.pos-m)/55*60+h.off/30*60+1;
+const dist=(m,h)=>Math.abs(h.pos-m)+h.off;
+function compute(){HOSP.forEach(evalH);M=[];
+ for(let m=1;m<=20;m++){const t=HOSP.map(h=>({h,t:drive(m,h),d:dist(m,h)})).sort((a,b)=>a.t-b.t);const n=t[0],r=t.find(x=>x.h.crit==='yes')||null;
+  M.push({m,near:n.h,tn:n.t,dn:n.d,rec:r&&r.h,tr:r&&r.t,dr:r&&r.d,gap:r?r.t-n.t:null,st:n.h.crit==='yes'?'y':n.h.crit==='no'?'n':'u'})}
+ HOSP.forEach(h=>h.serves=M.filter(x=>x.rec===h).length)}
+const stCol=s=>s==='y'?'var(--ok)':s==='n'?'var(--no)':'var(--unk)';
+const unsuit=()=>M.filter(x=>x.st!=='y').length,maxGap=()=>Math.max(0,...M.filter(x=>x.rec).map(x=>x.gap));
+
+/* ================= ROUTER ================= */
+const markerParam=()=>{const q=new URLSearchParams(location.search).get('m');if(q)return q;const m=location.pathname.match(/^\/m\/([^/]+)\/?$/);return m?m[1]:null};
+const isConsole=()=>location.hash==='#console'||(location.hash===''&&!!markerParam());
+function route(){const c=isConsole();
+ $('#v-landing').classList.toggle('on',!c);$('#v-console').classList.toggle('on',c);
+ document.body.classList.toggle('v-landing',!c);document.body.classList.toggle('v-console',c);if(!c)document.body.classList.remove('night');
+ $('#t-land').toggleAttribute('aria-current',!c);if(!c)$('#t-land').setAttribute('aria-current','page');else $('#t-land').removeAttribute('aria-current');
+ $('#t-cons').removeAttribute('aria-current');if(c)$('#t-cons').setAttribute('aria-current','page');
+ $('#nightBtn').hidden=!c;window.scrollTo(0,0);heroRun=!c;if(!c&&!raf)loop();
+ if(c){drawMap();fitQR();window.NEAR&&NEAR.onShow()}onScroll()}
+addEventListener('hashchange',route);
+
+/* ================= LANDING: HERO CANVAS ================= */
+const hc=$('#hc'),hx=hc.getContext('2d');let W,H,vx,vy,heroRun=true,raf=0,rain=false,last=0,stones=[],drops=[],dashOff=0,stars=[];
+function hsize(){const d=Math.min(2,devicePixelRatio||1);W=hc.clientWidth;H=hc.clientHeight;hc.width=W*d;hc.height=H*d;hx.setTransform(d,0,0,d,0,0);vx=W*(W<900?.5:.7);vy=H*.4;
+ stars=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*vy*.9,r:Math.random()*1.3+.2,a:Math.random()}));
+ drops=Array.from({length:130},()=>({x:Math.random()*W,y:Math.random()*H,l:10+Math.random()*18,s:600+Math.random()*500}))}
+const proj=d=>{const f=Math.pow(1-d,2.3),y=vy+(H*1.04-vy)*f;return{y,k:(y-vy)*1.2,f}};
+function initStones(){stones=[0,.25,.5,.75].map((d,i)=>({d:d+.05,km:7+(3-i)-3}));let k=3;stones.forEach(s=>{s.km=k++;})}
+initStones();let nextKm=7;
+function stone(x,y,h,num,glow){const w=h*.56;hx.save();hx.translate(x,y);
+ if(glow){hx.shadowColor='rgba(255,196,0,.9)';hx.shadowBlur=h*.5}
+ hx.fillStyle='#F4F2EA';hx.beginPath();hx.moveTo(-w/2,0);hx.lineTo(-w/2,-h*.72);hx.quadraticCurveTo(-w/2,-h,0,-h);hx.quadraticCurveTo(w/2,-h,w/2,-h*.72);hx.lineTo(w/2,0);hx.fill();hx.shadowBlur=0;
+ hx.fillStyle='#FFC400';hx.beginPath();hx.moveTo(-w/2,-h*.55);hx.lineTo(-w/2,-h*.72);hx.quadraticCurveTo(-w/2,-h,0,-h);hx.quadraticCurveTo(w/2,-h,w/2,-h*.72);hx.lineTo(w/2,-h*.55);hx.fill();
+ if(h>26){hx.fillStyle='#111';hx.textAlign='center';hx.font=`800 ${h*.15}px "Barlow Condensed",sans-serif`;hx.fillText('NH 544',0,-h*.62);hx.font=`800 ${h*.36}px "Barlow Condensed",sans-serif`;hx.fillText(String(num).padStart(2,'0'),0,-h*.2)}hx.restore()}
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!reduce)dashOff=(dashOff+dt*.55)%1;
+ const g=hx.createLinearGradient(0,0,0,vy+40);g.addColorStop(0,'#03050A');g.addColorStop(.7,'#0B1220');g.addColorStop(1,'#2A2030');hx.fillStyle=g;hx.fillRect(0,0,W,H);
+ stars.forEach(s=>{hx.globalAlpha=.4+.6*Math.abs(Math.sin(t/900+s.a*9));hx.fillStyle='#fff';hx.fillRect(s.x,s.y,s.r,s.r)});hx.globalAlpha=1;
+ const mg=hx.createRadialGradient(vx,vy,0,vx,vy,W*.5);mg.addColorStop(0,'rgba(255,170,80,.35)');mg.addColorStop(1,'transparent');hx.fillStyle=mg;hx.fillRect(0,0,W,H);
+ hx.fillStyle='#070A10';hx.beginPath();hx.moveTo(0,vy);for(let x=0;x<=W;x+=W/16)hx.lineTo(x,vy-30-Math.sin(x*.012)*22-Math.sin(x*.04)*8);hx.lineTo(W,vy);hx.fill();
+ hx.fillStyle='#0A0D12';hx.fillRect(0,vy,W,H-vy);
+ const bw=(H*1.04-vy)*1.2;hx.fillStyle='#14181D';hx.beginPath();hx.moveTo(vx,vy);hx.lineTo(vx-bw,H*1.04);hx.lineTo(vx+bw,H*1.04);hx.fill();
+ const rg=hx.createLinearGradient(0,vy,0,H);rg.addColorStop(0,'rgba(255,200,120,.18)');rg.addColorStop(1,'rgba(0,0,0,.4)');hx.fillStyle=rg;hx.beginPath();hx.moveTo(vx,vy);hx.lineTo(vx-bw,H*1.04);hx.lineTo(vx+bw,H*1.04);hx.fill();
+ hx.strokeStyle='#E8E6DC';hx.lineWidth=2;hx.beginPath();hx.moveTo(vx,vy);hx.lineTo(vx-bw*.9,H*1.04);hx.moveTo(vx,vy);hx.lineTo(vx+bw*.9,H*1.04);hx.stroke();
+ hx.fillStyle='#FFC400';for(let i=0;i<14;i++){const d1=((i/14)+dashOff/14*1)%1,d2=d1+.028;if(d2>1)continue;const a=proj(d1),b=proj(d2);hx.beginPath();hx.moveTo(vx-a.k*.025,a.y);hx.lineTo(vx+a.k*.025,a.y);hx.lineTo(vx+b.k*.025,b.y);hx.lineTo(vx-b.k*.025,b.y);hx.fill()}
+ if(!reduce)stones.forEach(s=>{s.d-=dt*.2});
+ stones.forEach(s=>{if(s.d<=-.02){s.d+=1;s.km=nextKm;nextKm=nextKm>=20?1:nextKm+1}});
+ const sorted=[...stones].sort((a,b)=>b.d-a.d);let focus=null;
+ sorted.forEach(s=>{if(s.d<0)return;const p=proj(Math.max(0,s.d)),h=p.k*.62,x=vx+p.k*1.28;const hot=s.d>.12&&s.d<.5&&x<W-90;stone(x,p.y,h,s.km,hot);
+  if(hot){focus={s,x,y:p.y,h};const pr=(1-(s.d-.12)/.38);hx.strokeStyle=`rgba(255,196,0,${.8*(1-pr)})`;hx.lineWidth=3;hx.beginPath();hx.arc(x,p.y-h*.5,h*.45+pr*h*.8,0,7);hx.stroke()}});
+ if(focus&&W>700){const m=M[focus.s.km-1];if(m){const txt=m.rec?`${m.rec.short} · ${Math.round(m.tr)} min`:'Call 108/112';hx.font='500 13px "IBM Plex Mono",monospace';const tw=hx.measureText(txt).width+26,bx=focus.x-focus.h*.35-tw-10,by=focus.y-focus.h*.62;hx.fillStyle='rgba(8,10,14,.88)';hx.strokeStyle='#FFC400';hx.lineWidth=1.5;hx.beginPath();hx.roundRect(bx,by-16,tw,32,8);hx.fill();hx.stroke();hx.fillStyle='#FFC400';hx.textAlign='left';hx.fillText(txt,bx+13,by+4);
+   $('#hkm').textContent='KM '+String(focus.s.km).padStart(2,'0');$('#hrec').textContent=m.rec?'→ '+m.rec.name:'No hospital meets criteria'}}
+ const hl=hx.createRadialGradient(vx,H*1.05,0,vx,H*1.05,H*.5);hl.addColorStop(0,'rgba(255,230,160,.35)');hl.addColorStop(1,'transparent');hx.fillStyle=hl;hx.fillRect(0,H*.5,W,H);
+ if(rain){hx.strokeStyle='rgba(190,210,235,.35)';hx.lineWidth=1;hx.beginPath();drops.forEach(r=>{if(!reduce){r.y+=r.s*dt;r.x-=r.s*dt*.18;if(r.y>H){r.y=-20;r.x=Math.random()*W*1.2}}hx.moveTo(r.x,r.y);hx.lineTo(r.x+r.l*.18,r.y+r.l)});hx.stroke()}}
+function loop(t=0){if(!heroRun){raf=0;return}frame(t);raf=requestAnimationFrame(loop)}
+addEventListener('resize',()=>{hsize();if(reduce&&heroRun)frame(performance.now())});
+$('#rainBtn').onclick=e=>{rain=!rain;e.target.setAttribute('aria-pressed',rain);e.target.textContent='Rain: '+(rain?'on':'off')};
+
+/* ================= LANDING: scroll story, counters, reveal ================= */
+const STEPS=[['A rider falls','A two-wheeler goes down on a rural stretch of NH 544. The rider is hurt, the road is dark, and the nearest sign says only a kilometre number.'],['Someone stops','A passing driver pulls over. They aren\'t a medic, and they shouldn\'t have to judge how bad it is. They see a yellow stone with a QR code and large print.'],['They scan','No login, no form, no ad. If there\'s no signal, the printed panel carries 108/112, a hospital name and its phone.'],['The card decides','Call 108/112 first. For anyone moving the person themselves: the recommended hospital for this exact stone, with its verified date and a call button.'],['The audit learns','Behind every stone, a corridor audit shows where the nearest hospital doesn\'t meet the criteria, so the gaps are visible before anyone needs them.']];
+$('#steps').innerHTML=STEPS.map((s,i)=>`<li data-i="${i}"><b>0${i+1}</b><span>${s[0]}</span></li>`).join('');
+let curStep=-1;
+function setStep(i){if(i===curStep)return;curStep=i;$$('#steps li').forEach((l,n)=>l.classList.toggle('on',n===i));$('#sd').textContent=STEPS[i][1];const sc=$('#scene'),st=i+1;sc.dataset.step=st;
+ $$('#scene [data-from]').forEach(e=>{const f=+e.dataset.from,t=+(e.dataset.to||9);e.classList.toggle('on',f<=st&&t>=st)})}
+$$('#steps li').forEach(l=>l.onclick=()=>{const el=$('#story');const p=(+l.dataset.i+.5)/5;scrollTo({top:el.offsetTop+p*(el.offsetHeight-innerHeight),behavior:'smooth'})});
+function onScroll(){if(!$('#v-landing').classList.contains('on'))return;const el=$('#story'),r=el.offsetHeight-innerHeight,p=Math.min(.999,Math.max(0,(scrollY-el.offsetTop)/r));setStep(Math.floor(p*5));$('#sprog').style.width=(p*100)+'%';
+ heroRun=scrollY<innerHeight*1.1&&$('#v-landing').classList.contains('on');if(heroRun&&!raf)loop()}
+addEventListener('scroll',onScroll,{passive:true});
+const cnt=(el)=>{const n=+el.dataset.n,f=el.dataset.f,dur=1600,t0=performance.now();const put=v=>el.textContent=f==='c'?Math.round(v).toLocaleString('en-IN'):f==='p'?v.toFixed(1)+'%':Math.round(v);
+ if(reduce){put(n);return}(function s(t){const k=Math.min(1,(t-t0)/dur);put(n*(1-Math.pow(1-k,4)));if(k<1)requestAnimationFrame(s)})(t0)};
+$$('[data-n]').forEach(e=>e.__c=1);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;t.classList.add('in');t.querySelectorAll&&t.querySelectorAll('[data-n]').forEach(cnt);if(t.dataset&&t.dataset.n)cnt(t);io.unobserve(t)}),{threshold:.2});
+$$('.rv,.stat,.cl,.strip').forEach(e=>io.observe(e));
+$('#tick').innerHTML=('<span>Call 108/112 first</span><span>Recommended hospital, based on verified criteria</span><span>No login · no forms · no ads</span><span>Tamil · हिन्दी · English</span><span>Signed marker IDs</span><span>Unknown is never available</span><span>Printed fallback, no signal needed</span><span>Rule-based, auditable, no ML</span>').repeat(4);
+
+/* landing audit teaser */
+function teaser(){$('#lA1').textContent=unsuit();$('#lA2').textContent=maxGap().toFixed(1);
+ const mx=Math.max(...M.map(x=>x.gap??0),1);$('#strip').innerHTML=M.map((x,i)=>`<div title="KM ${x.m}"><i style="--c:${stCol(x.st)};--n:${i};--h:${Math.max(8,(x.gap??0)/mx*140+8)}px"></i>${x.m}</div>`).join('');
+ $('#sceneBars').innerHTML=M.map((x,i)=>`<rect x="${104+i*22}" y="${330-(Math.max(.5,x.gap??0)/mx*170+10)}" width="16" height="${Math.max(.5,x.gap??0)/mx*170+10}" rx="2" fill="${x.st==='y'?'#2BD28F':x.st==='n'?'#FF5A5A':'#FFB020'}"/>`).join('')}
+
+/* landing voice demo (auto conversation) */
+const DEMO=[{l:'EN',u:'Which hospital at kilometre 12?',a:'At km 12: Marudhu Government Taluk Hospital, about 7 min. Call 108 or 112 first.'},{l:'தமிழ்',u:'கிலோமீட்டர் 4-ல் எந்த மருத்துவமனை?',a:'கிலோமீட்டர் 4-ல் பரிந்துரைக்கப்படும் மருத்துவமனை: Marudhu Government Taluk Hospital. முதலில் 108 அழைக்கவும்.'},{l:'हिन्दी',u:'किलोमीटर 17 पर कौन सा अस्पताल?',a:'किलोमीटर 17 पर: Cauvery Trauma & Multispeciality Hospital। पहले 108 या 112 पर कॉल करें।'}];
+let di=0,dtimer;
+function vdWave(){$('#vdWave').innerHTML=Array.from({length:30},()=>'<i></i>').join('');const bars=$$('#vdWave i');(function a(t){bars.forEach((b,i)=>b.style.height=(8+Math.abs(Math.sin(t/260+i*.55))*Math.abs(Math.sin(t/900+i))*30)+'px');if(!reduce)requestAnimationFrame(a)})(0)}
+function vdPlay(i){clearTimeout(dtimer);di=i;const d=DEMO[i],b=$('#vdBub');$('#vdLang').textContent=d.l;$$('#vdPills button').forEach((x,n)=>x.setAttribute('aria-pressed',n===i));b.innerHTML='';
+ const u=document.createElement('div');u.className='u';b.appendChild(u);let k=0;(function ty(){u.textContent=d.u.slice(0,++k);if(k<d.u.length)dtimer=setTimeout(ty,38);else dtimer=setTimeout(()=>{const a=document.createElement('div');a.className='a';a.textContent=d.a;b.appendChild(a);dtimer=setTimeout(()=>vdPlay((i+1)%3),5200)},500)})()}
+$('#vdPills').onclick=e=>{const i=e.target.dataset.i;if(i!=null)vdPlay(+i)};
+
+/* ================= CONSOLE ================= */
+function kpis(){const ver=HOSP.filter(h=>h.status==='verified').length;
+ $('#kpis').innerHTML=[[20,'kilometre stones'],[HOSP.length,'hospitals scored'],[Math.round(ver/HOSP.length*100)+'%','hospital records phone-verified'],[unsuit()+' / 20','stones where nearest is unsuitable or unverified'],[maxGap().toFixed(1)+' min','largest destination time gap']].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}
+
+const road='M30 210 C190 150 330 270 510 205 S800 120 970 175';
+let roadEl;
+function pt(f){const L=roadEl.getTotalLength(),p=roadEl.getPointAtLength(f*L),q=roadEl.getPointAtLength(Math.min(L,f*L+2)),r=roadEl.getPointAtLength(Math.max(0,f*L-2));let nx=-(q.y-r.y),ny=q.x-r.x;const n=Math.hypot(nx,ny)||1;return{x:p.x,y:p.y,nx:nx/n,ny:ny/n}}
+const fr=km=>(km+.5)/21, frp=pos=>(Math.min(20,Math.max(0,pos))+.5)/21;
+function hpos(h){const p=pt(frp(h.pos)),o=44+h.off*22;return{x:p.x+p.nx*h.side*o,y:p.y+p.ny*h.side*o,rx:p.x,ry:p.y}}
+function path(from,h){const a=from.pos??from,b=h.pos,n=24,pts=[];for(let i=0;i<=n;i++){const p=pt(frp(a+(b-a)*i/n));pts.push([p.x,p.y])}const hp=hpos(h);pts.push([hp.x,hp.y]);return 'M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')}
+let selH=null;
+function drawMap(){const m=M[km-1];roadEl=document.createElementNS('http://www.w3.org/2000/svg','path');roadEl.setAttribute('d',road);const svg=$('#map');
+ svg.innerHTML=`<defs><pattern id="gr" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="currentColor" stroke-opacity=".07"/></pattern></defs><rect width="1000" height="330" fill="url(#gr)" style="color:var(--ink)"/>`;
+ svg.appendChild(roadEl);roadEl.setAttribute('fill','none');roadEl.setAttribute('stroke','#2A3038');roadEl.setAttribute('stroke-width','26');roadEl.setAttribute('stroke-linecap','round');
+ const mk=(tag,at,txt)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in at)e.setAttribute(k,at[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e};
+ mk('path',{d:road,fill:'none',stroke:'#FFC400','stroke-width':2,'stroke-dasharray':'10 9',opacity:.7});
+  if(m){const pn=mk('path',{d:path(km,m.near),fill:'none',stroke:m.st==='y'?'var(--ok)':m.st==='n'?'var(--no)':'var(--unk)','stroke-width':3,'stroke-dasharray':'7 6'});
+  if(m.rec){const rp=path(km,m.rec);const g=mk('path',{d:rp,pathLength:1,fill:'none',stroke:'var(--ok)','stroke-width':4.5,'stroke-linecap':'round','stroke-dasharray':1,'stroke-dashoffset':1});g.style.animation='dr 1s var(--ease) forwards';
+   if(!reduce){const c=mk('circle',{r:6,fill:'#fff',stroke:'var(--ok)','stroke-width':3});c.innerHTML=`<animateMotion dur="2.6s" repeatCount="indefinite" path="${rp}"/>`}}}
+ HOSP.forEach(h=>{const p=hpos(h),col=h.crit==='yes'?'var(--ok)':h.crit==='no'?'var(--no)':'var(--unk)';
+  mk('line',{x1:p.rx,y1:p.ry,x2:p.x,y2:p.y,stroke:col,'stroke-width':2,opacity:.55});
+  const g=mk('g',{style:'cursor:pointer',tabindex:0,role:'button','aria-label':h.name});g.onclick=()=>pickH(h.id);
+  g.innerHTML=`<rect x="${p.x-17}" y="${p.y-17}" width="34" height="34" rx="8" fill="${col}" stroke="${selH===h.id?'var(--ink)':'#fff'}" stroke-width="${selH===h.id?4:2}"/><path d="M${p.x-3} ${p.y-9}h6v6h6v6h-6v6h-6v-6h-6v-6h6z" fill="#fff"/><text x="${p.x}" y="${p.y+(p.y<p.ry?-26:40)}" text-anchor="middle">${h.short}</text>`;});
+ M.forEach(x=>{const p=pt(fr(x.m)),sel=x.m===km;const g=mk('g',{style:'cursor:pointer',tabindex:0,role:'button','aria-label':'Kilometre '+x.m});g.onclick=()=>setKm(x.m,true);
+  g.innerHTML=`<circle cx="${p.x}" cy="${p.y}" r="${sel?19:13}" fill="${stCol(x.st)}" stroke="${sel?'var(--ink)':'#fff'}" stroke-width="${sel?4:2}"/><text x="${p.x}" y="${p.y+4}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:${sel?15:11}px;stroke:none">${x.m}</text>`});
+ if(!document.getElementById('drk')){const s=document.createElement('style');s.id='drk';s.textContent='@keyframes dr{to{stroke-dashoffset:0}}';document.head.appendChild(s)}}
+function pickH(id){selH=id;$$('#sct tr').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));drawMap();const h=HOSP.find(x=>x.id===id);toast(`${h.name}: meets criteria: ${h.crit}${h.fails.length?' · fails: '+h.fails.join(', '):''}${h.unk.length?' · unknown: '+h.unk.join(', '):''}`,4200)}
+
+function rail(){$('#rail').innerHTML=M.map(x=>`<button class="st" data-k="${x.m}" style="--c:${stCol(x.st)}" aria-label="Kilometre ${x.m}">${x.m}</button>`).join('');$$('.st').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===km))}
+$('#rail').onclick=e=>{const b=e.target.closest('.st');if(b)setKm(+b.dataset.k,true)};
+$('#prev').onclick=()=>setKm(km>1?km-1:20,true);$('#next').onclick=()=>setKm(km<20?km+1:1,true);
+let playT;$('#playBtn').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);e.target.textContent=on?'■ Stop':'▶ Drive the corridor';clearInterval(playT);if(on)playT=setInterval(()=>setKm(km<20?km+1:1,true),1900)};
+addEventListener('keydown',e=>{if(!$('#v-console').classList.contains('on')||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight')setKm(km<20?km+1:1,true);if(e.key==='ArrowLeft')setKm(km>1?km-1:20,true)});
+
+const T={en:{c1:'Call 108 now',c2:'Call 112',mv:'If you are moving the person yourself',rec:'Recommended hospital',min:'min (estimate)',ver:'Verified on',callH:'Call hospital',dir:'Directions',fa:'First aid',fad:'Draft lines, pending clinician approval',fa1:'Press firmly on heavy bleeding with a clean cloth.',fa2:'Do not move the person unless there is danger such as fire or traffic.',fa3:'Do not give food or water.',gs:'You stopped to help',gsb:'Good Samaritans are legally protected from being forced into legal hassles. You can ask the hospital for an acknowledgement.',none:'No hospital near this stone meets the verified criteria. Call 108/112 and let the operator decide.',over:(g,t)=>`This is ${g} min further than the nearest hospital, beyond the ${t}-minute limit in the rules. Ask the 108/112 operator to confirm the destination.`,near:n=>`Nearest hospital, ${n}, does not meet the verified criteria or is not verified.`,ch:['Designated','ED confirmed','Trauma','Phone tested'],foot:'Recommendation based on verified criteria; clinical pathway pending formal approval.',demo:'Demo: on a real marker this dials',ts:'Tap'},
+ta:{c1:'உடனே 108 அழைக்கவும்',c2:'112 அழைக்கவும்',mv:'நீங்களே அழைத்துச் செல்கிறீர்களா?',rec:'பரிந்துரைக்கப்படும் மருத்துவமனை',min:'நிமிடம் (மதிப்பீடு)',ver:'சரிபார்த்த நாள்',callH:'மருத்துவமனையை அழைக்க',dir:'வழிகாட்டி',fa:'முதலுதவி',fad:'வரைவு வரிகள், மருத்துவர் அங்கீகாரத்துக்காகக் காத்திருக்கிறது',fa1:'அதிக இரத்தப்போக்கு இருந்தால் சுத்தமான துணியால் அழுத்துங்கள்.',fa2:'தீ அல்லது போக்குவரத்து போன்ற ஆபத்து இல்லாவிட்டால் நபரை நகர்த்த வேண்டாம்.',fa3:'உணவு அல்லது தண்ணீர் கொடுக்க வேண்டாம்.',gs:'நீங்கள் உதவ நின்றீர்கள்',gsb:'உதவுபவர்கள் சட்டச் சிக்கல்களில் சிக்க வைக்கப்படாமல் பாதுகாக்கப்படுகிறார்கள். மருத்துவமனையிடம் ஒப்புகைச் சான்று கேட்கலாம்.',none:'இந்தக் கல்லுக்கு அருகில் சரிபார்க்கப்பட்ட அளவுகோல்களுக்குப் பொருந்தும் மருத்துவமனை இல்லை. 108/112 அழைக்கவும்.',over:(g,t)=>`இது அருகிலுள்ள மருத்துவமனையை விட ${g} நிமிடம் தொலைவு; விதிகளில் உள்ள ${t} நிமிட வரம்பைத் தாண்டுகிறது. 108/112 ஆபரேட்டரிடம் உறுதிப்படுத்துங்கள்.`,near:n=>`அருகிலுள்ள ${n} சரிபார்க்கப்பட்ட அளவுகோல்களுக்குப் பொருந்தாது அல்லது சரிபார்க்கப்படவில்லை.`,ch:['அங்கீகாரம்','அவசரப் பிரிவு','அதிர்ச்சி நிலை','தொலைபேசி சோதனை'],foot:'சரிபார்க்கப்பட்ட அளவுகோல்களின் அடிப்படையிலான பரிந்துரை; மருத்துவ வழிமுறை முறையான ஒப்புதலுக்காகக் காத்திருக்கிறது.',demo:'டெமோ: உண்மையான பலகையில் இது அழைக்கும்',ts:'தொடு'},
+hi:{c1:'अभी 108 पर कॉल करें',c2:'112 पर कॉल करें',mv:'अगर आप खुद ले जा रहे हैं',rec:'सुझाया गया अस्पताल',min:'मिनट (अनुमान)',ver:'सत्यापन तिथि',callH:'अस्पताल को कॉल करें',dir:'रास्ता',fa:'प्राथमिक उपचार',fad:'मसौदा पंक्तियाँ, चिकित्सक की मंज़ूरी बाकी',fa1:'ज़्यादा खून बहे तो साफ़ कपड़े से कसकर दबाएं।',fa2:'आग या ट्रैफ़िक जैसा खतरा न हो तो व्यक्ति को न हिलाएं।',fa3:'खाना या पानी न दें।',gs:'आप मदद के लिए रुके',gsb:'मदद करने वालों को कानूनी झंझट में फँसाए जाने से सुरक्षा मिली है। आप अस्पताल से पावती मांग सकते हैं।',none:'इस पत्थर के पास कोई अस्पताल सत्यापित मानदंड पूरे नहीं करता। 108/112 पर कॉल करें।',over:(g,t)=>`यह सबसे नज़दीकी अस्पताल से ${g} मिनट दूर है, नियमों की ${t} मिनट की सीमा से ज़्यादा। 108/112 ऑपरेटर से पुष्टि करें।`,near:n=>`सबसे नज़दीकी ${n} सत्यापित मानदंड पूरे नहीं करता या सत्यापित नहीं है।`,ch:['पदनाम','आपातकालीन विभाग','ट्रॉमा','फ़ोन परीक्षण'],foot:'सत्यापित मानदंडों पर आधारित सुझाव; नैदानिक प्रक्रिया औपचारिक मंज़ूरी की प्रतीक्षा में।',demo:'डेमो: असली बोर्ड पर यह डायल करेगा',ts:'टैप'}};
+function card(scan){const m=M[km-1],t=T[lang],r=m.rec;const g=r&&r!==m.near?m.gap:0,over=r&&m.gap>rules.bypass_threshold_minutes;
+ const el=$('#pcard');$('#phone').classList.remove('scan');if(scan){void $('#phone').offsetWidth;$('#phone').classList.add('scan')}
+ el.innerHTML=`<div class="phband"><span>KM ${String(km).padStart(2,'0')} · NH 544</span><small>milezero-two.vercel.app/?m=544-${String(km).padStart(3,'0')}</small></div>
+ <button class="call" data-call="108">☎ ${t.c1}</button><button class="call k" data-call="112">${t.c2}</button>
+ <h5>${t.mv}</h5>
+ ${r?`<div class="hc"><span class="mono" style="font-size:.64rem;color:#59626B;letter-spacing:.1em;text-transform:uppercase">${t.rec}</span><strong>${r.name}</strong><div class="meta">≈ ${Math.round(m.tr)} ${t.min} · ${m.dr.toFixed(1)} km · ${t.ver} ${fmtD(r.date)}</div><div class="chips"><span>✓ ${t.ch[0]}</span><span>✓ ${t.ch[1]}</span><span>✓ ${t.ch[2]} ${r.tier}</span><span>✓ ${t.ch[3]}</span></div><div class="btns"><button data-call="${r.phone}">☎ ${t.callH}</button><button data-dir="${r.id}">➤ ${t.dir}</button></div></div>
+ ${m.near!==r?`<div class="note">${t.near(m.near.short)}</div>`:''}${over?`<div class="note">${t.over(m.gap.toFixed(0),rules.bypass_threshold_minutes)}</div>`:''}`:`<div class="note"><b>${t.none}</b></div>`}
+ <h5>${t.fa} · <span style="text-transform:none;letter-spacing:0">${t.fad}</span></h5><ul class="fa"><li>${t.fa1}</li><li>${t.fa2}</li><li>${t.fa3}</li></ul>
+ <details><summary>${t.gs}</summary><p style="margin-top:.4rem">${t.gsb}</p></details><div class="pf">${t.foot}</div>`;
+ el.scrollTop=0}
+$('#readBtn').onclick=()=>{const m=M[km-1],t=T[lang],r=m.rec;const n=lang==='en'?`Kilometre ${km}. `:lang==='ta'?`கிலோமீட்டர் ${km}. `:`किलोमीटर ${km}। `;const txt=n+t.c1+'. '+(r?`${t.rec}: ${r.name}, ${Math.round(m.tr)} ${t.min}.`:t.none);const was=muted;muted=false;speak(txt,lang);muted=was;toast('Reading the card aloud')};
+/* ---- real actions: dialer sheet, Google Maps directions, marker page ---- */
+const telOf=s=>String(s).replace(/[^\d+]/g,'');
+function openDial(num,label,sample){const n=telOf(num);$('#dialT').textContent=label;$('#dialN').textContent=num;$('#dialP').textContent=sample?'Sample number from the demonstration corridor. Replace it with the hospital\u2019s real, tested emergency number before field use.':'Opens your phone\u2019s dialer with this number. You still press the call button yourself.';$('#dialGo').href='tel:'+n;$('#dialGo').dataset.n=n;$('#dial').classList.add('on');$('#dialGo').focus()}
+function closeDial(){$('#dial').classList.remove('on')}
+$('#dialX').onclick=closeDial;$('#dial').onclick=e=>{if(e.target.id==='dial')closeDial()};addEventListener('keydown',e=>{if(e.key==='Escape')closeDial()});
+$('#dialGo').onclick=()=>{setTimeout(()=>{closeDial();if(!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent))toast('If nothing opened, this device has no phone app. Dial '+$('#dialN').textContent+' on a phone.',4500)},250)};
+$('#dialCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#dialN').textContent);toast('Number copied')}catch(e){toast('Copy failed. Number: '+$('#dialN').textContent)}};
+function dirUrl(h){const dest=(h.lat!=null&&h.lng!=null)?h.lat+','+h.lng:h.name+', NH 544, Tamil Nadu, India';return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest)}
+function openDir(id){const h=HOSP.find(x=>x.id===id);if(!h)return;const w=window.open(dirUrl(h),'_blank','noopener');if(!w)location.href=dirUrl(h)}
+function openMarkerPage(){const u=location.origin+'/?m='+markerId(km);const w=window.open(u,'_blank','noopener');if(!w)location.href=u}
+$('#pcard').onclick=e=>{if(e.target.closest('.phband small')){openMarkerPage();return}const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.call){const c=b.dataset.call,isEm=(c==='108'||c==='112');openDial(c,isEm?'Call '+c+'?':'Call hospital?',!isEm)}
+ if(b.dataset.dir)openDir(b.dataset.dir)};
+['En','Ta','Hi'].forEach(k=>$('#l'+k).onclick=()=>{lang=k.toLowerCase();$$('.phtools button[id^=l]').forEach(b=>b.setAttribute('aria-pressed',b.id==='l'+k));card(false);syncMileLang()});
+
+/* panel + QR */
+const BASE='https://milezero-two.vercel.app';
+const markerId=n=>'544-'+String(n).padStart(3,'0');
+function drawQR(url){const el=$('#qr');if(!el)return;const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount();let h='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)h+=`<i class="${q.isDark(y,x)?'k':''}"></i>`;el.style.setProperty('--n',n);el.innerHTML=h;el.dataset.url=url;el.setAttribute('role','link');el.setAttribute('tabindex','0');el.setAttribute('aria-label','QR code. Opens marker page '+markerId(km))}
+function fitQR(){}
+function panel(){const m=M[km-1],r=m.rec;$('#panel').innerHTML=`<div><div id="qr"></div><span class="qrhint">Scan with a phone, or click to open this marker page</span></div><div><span class="nh">NH 544</span><div class="pk">KM ${String(km).padStart(2,'0')}</div><p><span class="num">108 / 112</span></p><p class="pn">${r?r.name:'Call 108/112'}</p><p>${r?'Emergency phone '+r.phone:''}</p><p>${r?'Verified on '+fmtD(r.date):''}</p><p class="ft">தமிழ் / English · Recommendation based on verified criteria; clinical pathway pending formal approval.</p></div>`;drawQR(BASE+'/?m='+markerId(km));
+ $('#pinfo').innerHTML=`<p><b>Printed fallback.</b> The QR needs signal; the printed text doesn't. It carries the stone number, 108/112, the recommended hospital's name and emergency phone, and the date we last verified it.</p><p>Retroreflective sheeting, large numerals, Tamil and English. The QR is real: scan it with a phone camera to open this marker's page.</p><p class="mono" style="font-size:.76rem">Panel text is generated from the same JSON record as the scan card.</p>`}
+$('#panel').addEventListener('click',e=>{if(e.target.closest('#qr'))openMarkerPage()});$('#panel').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.id==='qr'){e.preventDefault();openMarkerPage()}});
+$('#nightBtn').onclick=e=>{const n=document.body.classList.toggle('night');e.target.setAttribute('aria-pressed',n);toast(n?'Night & rain view: retroreflective panel glows under headlights':'Day view')};
+
+function setKm(n,scan){km=n;$$('.st').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===km));drawMap();card(scan);panel();chart();hmac()}
+
+/* scorecard */
+const vv=(v)=>v==='yes'?'<span class="v y">✓ Yes</span>':v==='no'?'<span class="v n">✗ No</span>':'<span class="v u">? Unknown</span>';
+function scorecard(){$('#sct').innerHTML=HOSP.map(h=>`<tr data-id="${h.id}" class="${selH===h.id?'sel':''}"><td><strong>${h.name}</strong><small>${h.phone} · km ${h.pos}</small><td>${vv(h.sch)}<td>${vv(h.nk)}<td>${vv(h.ed)}<td>${h.tier==='unknown'?'<span class="v u">? Unknown</span>':h.tier==='none'?'<span class="v n">None</span>':'<span class="v y">'+h.tier+'</span>'}<td>${vv(h.ph)}<td>${h.date?fmtD(h.date):'<span class="mut">never</span>'}<td><span class="chip c-${h.status==='verified'?'ok':h.status==='unavailable'?'no':'unk'}">${h.status.replace('_',' ')}</span><td><span class="chip c-${h.crit==='yes'?'ok':h.crit==='no'?'no':'unk'}">${h.crit}</span><td>${h.serves} of 20 stones</tr>`).join('')}
+$('#sct').onclick=e=>{const r=e.target.closest('tr');if(r){pickH(r.dataset.id);$('#c-map').scrollIntoView({behavior:'smooth'})}};
+
+/* report */
+function chart(){const mx=Math.ceil(Math.max(...M.map(x=>Math.max(x.tn,x.tr??0)))/5)*5||10,L=40,B=290,Hh=250,bw=14;let s='';
+ for(let i=0;i<=mx;i+=5){const y=B-i/mx*Hh;s+=`<line x1="${L}" x2="750" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".1"/><text x="${L-8}" y="${y+3}" text-anchor="end">${i}</text>`}
+ M.forEach((x,i)=>{const cx=L+12+i*35.3,h1=x.tn/mx*Hh,h2=(x.tr??0)/mx*Hh;const sel=x.m===km;
+  s+=`<g class="bar" onclick="setKm(${x.m},true)"><title>KM ${x.m}: nearest ${x.near.short} ${x.tn.toFixed(1)} min (${x.near.crit}); recommended ${x.rec?x.rec.short+' '+x.tr.toFixed(1)+' min':'none'}</title><rect x="${cx-4}" y="20" width="${bw*2+8}" height="${Hh+30}" fill="${sel?'var(--y)':'transparent'}" opacity=".18" rx="4"/><rect x="${cx-bw/2-1}" y="${B-h1}" width="${bw}" height="${h1}" fill="${stCol(x.st)}" opacity=".75" rx="2"/><rect x="${cx+bw/2+1}" y="${B-h2}" width="${bw}" height="${h2}" fill="var(--ok)" rx="2"/></g><text x="${cx+bw/2}" y="${B+16}" text-anchor="middle" style="${sel?'fill:var(--ink);font-weight:600':''}">${x.m}</text>`});
+ s+=`<text x="${L}" y="12">minutes</text><text x="750" y="${B+32}" text-anchor="end">kilometre stone</text>`;$('#chart').innerHTML=s}
+function report(){$('#r1').textContent=unsuit();$('#r2').textContent=maxGap().toFixed(1);const w=M.reduce((a,x)=>x.rec&&x.gap>a.gap?x:a,{gap:-1,m:0});$('#r2s').textContent=w.near?`largest destination time difference (stone ${w.m}: ${w.near.short} vs ${w.rec.short})`:'no hospital meets the criteria under these rules';
+ $('#thr').innerHTML=[3,5,8].map(T=>{const n=M.filter(x=>x.rec&&x.gap<=T).length;return `<div class="r"><span>T = ${T} min</span><div class="tb"><i style="width:${n/20*100}%"></i></div><span>${n} / 20</span></div>`}).join('');chart()}
+
+/* rules */
+function json(){const o=rules;const esc=v=>v===null?'<span class="n">null</span>':typeof v==='boolean'||typeof v==='number'?`<span class="n">${v}</span>`:`<span class="s">"${v}"</span>`;
+ $('#json').innerHTML=`<span class="c">// rules_v1.json · experimental, configurable, not clinically approved</span>\n{\n`+Object.entries(o).map(([k,v])=>`  <span class="k">"${k}"</span>: ${esc(v)}`).join(',\n')+`\n}`}
+function seg(id,opts,key,fmt=x=>x){$(id).innerHTML=opts.map(o=>`<button aria-pressed="${rules[key]===o}" data-v="${o}">${fmt(o)}</button>`).join('')}
+function ctl(){seg('#s-thr',[3,5,8],'bypass_threshold_minutes',x=>x+' min');seg('#s-tier',['L1','L2','L3','L4'],'min_tier');seg('#s-age',[60,90,180],'max_record_age_days',x=>x+' days');seg('#s-ph',[true,false],'require_phone_tested',x=>x?'Required':'Not required')}
+[['#s-thr','bypass_threshold_minutes',Number],['#s-tier','min_tier',String],['#s-age','max_record_age_days',Number],['#s-ph','require_phone_tested',v=>v==='true']].forEach(([id,k,cv])=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;rules[k]=cv(b.dataset.v);refresh();toast(`rules_v1 changed: ${k} = ${rules[k]}. Whole corridor recomputed.`)});
+
+/* integrity: real HMAC-SHA256 with a demo key */
+async function hmac(){const el=$('#hmac');try{const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode('milezero-demo-key-not-secret'),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const id='544-'+String(km).padStart(3,'0');const sig=await crypto.subtle.sign('HMAC',key,enc.encode(id));const hex=[...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+ if(id==='544-'+String(km).padStart(3,'0'))drawQR(BASE+'/?m='+id+'.'+hex);
+  el.innerHTML=`https://milezero-two.vercel.app/?m=<b>${id}</b>.<b>${hex}</b><br><span class="mut">HMAC-SHA256 over the ID, demo key. Edit one digit and the signature fails.</span>`}catch(e){el.textContent='milezero-two.vercel.app/?m=544-012.<signature>'}}
+
+$('#subnav').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#'+b.dataset.t).scrollIntoView({behavior:'smooth'})};
+function subSpy(){if(!$('#v-console').classList.contains('on'))return;let cur='c-near';$$('#subnav button').forEach(b=>{const s=$('#'+b.dataset.t);if(s.getBoundingClientRect().top<160)cur=b.dataset.t});$$('#subnav button').forEach(b=>b.classList.toggle('on',b.dataset.t===cur))}
+addEventListener('scroll',subSpy,{passive:true});
+
+function refresh(){compute();kpis();rail();scorecard();report();json();ctl();teaser();setKm(km,false)}
+
+/* ================= MILE: voice assistant ================= */
+const LG={en:{code:'en-IN',pre:'en'},ta:{code:'ta-IN',pre:'ta'},hi:{code:'hi-IN',pre:'hi'}};
+let manualLang=false,mOpen=false,mLang='en',muted=false,listening=false,speaking=false,rec=null,mWaveT=0,amp=0;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const UI={en:{stat:{idle:'Tap the mic and speak',listen:'Listening…',speak:'Speaking…',think:'Thinking…'},ph:'Ask: which hospital at km 12?',hi:'Hello, I\'m Mile. Tell me the kilometre number, or ask which hospital, what to do first, or what the audit shows. In an emergency, call 108 or 112 first.',chips:['Hospital near Kuniyamuthur','Hospital near me','Which hospital at km 12?','Call ambulance','First aid','Legal protection','How many stones are unsuitable?','No signal?'],nosr:'Voice input isn\'t available in this browser. Type your question or tap a suggestion.',deny:'Microphone was blocked here. Type your question or tap a suggestion.',open:'Open in console'},
+ta:{stat:{idle:'மைக்கைத் தொட்டுப் பேசுங்கள்',listen:'கேட்கிறேன்…',speak:'பேசுகிறேன்…',think:'யோசிக்கிறேன்…'},ph:'கேளுங்கள்: கிலோமீட்டர் 12-ல் எந்த மருத்துவமனை?',hi:'வணக்கம், நான் மைல். கிலோமீட்டர் எண்ணைச் சொல்லுங்கள், அல்லது எந்த மருத்துவமனை, முதலில் என்ன செய்வது என்று கேளுங்கள். அவசரத்தில் முதலில் 108 அல்லது 112 அழைக்கவும்.',chips:['குனியமுத்தூர் அருகில் மருத்துவமனை','கிலோமீட்டர் 12-ல் எந்த மருத்துவமனை?','ஆம்புலன்ஸ் அழைக்க','முதலுதவி','சட்டப் பாதுகாப்பு','எத்தனை கற்கள் பொருந்தாதவை?','சிக்னல் இல்லை'],nosr:'இந்த உலாவியில் குரல் உள்ளீடு இல்லை. தட்டச்சு செய்யுங்கள் அல்லது பரிந்துரையைத் தொடுங்கள்.',deny:'இங்கே மைக்ரோஃபோன் தடுக்கப்பட்டுள்ளது. தட்டச்சு செய்யுங்கள்.',open:'கன்சோலில் திற'},
+hi:{stat:{idle:'माइक दबाकर बोलिए',listen:'सुन रहा हूँ…',speak:'बोल रहा हूँ…',think:'सोच रहा हूँ…'},ph:'पूछिए: किलोमीटर 12 पर कौन सा अस्पताल?',hi:'नमस्ते, मैं माइल हूँ। किलोमीटर संख्या बताइए, या पूछिए कौन सा अस्पताल, पहले क्या करें। आपात स्थिति में पहले 108 या 112 पर कॉल करें।',chips:['कुनियामुथुर के पास अस्पताल','किलोमीटर 12 पर कौन सा अस्पताल?','एम्बुलेंस बुलाएं','प्राथमिक उपचार','कानूनी सुरक्षा','कितने पत्थर अनुपयुक्त हैं?','सिग्नल नहीं'],nosr:'इस ब्राउज़र में आवाज़ इनपुट उपलब्ध नहीं है। टाइप करें या सुझाव दबाएं।',deny:'यहाँ माइक्रोफ़ोन अवरुद्ध है। टाइप करें।',open:'कंसोल में खोलें'}};
+const K={ // keyword intents across en / ta / hi
+ call:/ambulance|108|112|emergency|call|help me|ஆம்புலன்ஸ்|அழை|அவசர|एम्बुलेंस|एंबुलेंस|बुला|कॉल|आपात/i,
+ hosp:/hospital|where|take|nearest|destination|recommend|go to|மருத்துவமனை|எங்கே|எந்த|அழைத்து|अस्पताल|कहाँ|कहां|कौन सा|ले जा/i,
+ fa:/first.?aid|bleed|blood|unconscious|breath|helmet|what (do|should)|முதலுதவி|ரத்த|இரத்த|என்ன செய்|प्राथमिक|खून|क्या करें|उपचार/i,
+ legal:/police|legal|samaritan|court|trouble|witness|law|போலீஸ்|சட்ட|வழக்கு|பாதுகாப்பு|पुलिस|कानून|कानूनी|सुरक्षा/i,
+ audit:/audit|how many|gap|unsuitable|report|stones|தணிக்கை|எத்தனை|கற்கள்|ऑडिट|कितने|पत्थर|अनुपयुक्त/i,
+ verify:/verif|criteria|trust|reliable|why|சரிபார்|அளவுகோல்|सत्यापित|मानदंड/i,
+ signal:/signal|network|offline|internet|no net|சிக்னல்|இணையம்|நெட்வொர்க்|सिग्नल|नेटवर्क|इंटरनेट/i,
+ about:/what is|milezero|who are|how does|about|என்றால்|பற்றி|क्या है|के बारे/i};
+const R={
+ en:{call:()=>'Call 108 or 112 first. You are never asked to judge how severe it is; the operator guides you from there.',
+  hosp:(m)=>m.rec?`At kilometre ${m.m}, the recommended hospital is ${m.rec.name}, about ${Math.round(m.tr)} minutes away (estimate), verified on ${fmtD(m.rec.date)}. ${m.near!==m.rec?`The nearest, ${m.near.short}, does not meet the verified criteria or isn't verified. `:''}${m.gap>rules.bypass_threshold_minutes?`That is beyond the ${rules.bypass_threshold_minutes}-minute limit, so ask the operator to confirm. `:''}Call 108 or 112 first.`:`At kilometre ${m.m}, no hospital meets the verified criteria. Call 108 or 112 and let the operator decide.`,
+  fa:()=>'These are draft lines, pending clinician approval. Press firmly on heavy bleeding with a clean cloth. Don\'t move the person unless there is danger. Don\'t give food or water. And call 108 or 112 first.',
+  legal:()=>'Good Samaritans are legally protected from being forced into legal hassles. You can ask the hospital for an acknowledgement.',
+  audit:()=>`In this demonstration corridor, ${unsuit()} of 20 stones have a nearest hospital that is unsuitable or unverified. The largest destination time difference is ${maxGap().toFixed(1)} minutes.`,
+  verify:()=>'A hospital is recommended only if it passes the whole rule file: scheme designation, emergency department confirmed by phone, trauma tier, emergency phone tested, and a recent verification date. Unknown is never shown as available.',
+  signal:()=>'A QR code can\'t load without signal. The printed panel shows 108/112, the hospital name, its emergency phone and the verified date, so use that.',
+  about:()=>'MileZero pre-computes a recommended hospital, based on verified criteria, for every kilometre stone, then audits where the nearest hospital doesn\'t meet those criteria. It is rule-based, with no ML.',
+  fb:()=>'Tell me a kilometre number, or ask: which hospital, first aid, call ambulance, or what the audit shows.',foot:'Recommendation based on verified criteria; clinical pathway pending formal approval.'},
+ ta:{call:()=>'முதலில் 108 அல்லது 112 அழையுங்கள். எவ்வளவு கடுமை என்று நீங்கள் தீர்மானிக்க வேண்டியதில்லை; ஆபரேட்டர் வழிகாட்டுவார்.',
+  hosp:(m)=>m.rec?`கிலோமீட்டர் ${m.m}-ல் பரிந்துரைக்கப்படும் மருத்துவமனை ${m.rec.name}, சுமார் ${Math.round(m.tr)} நிமிடம் (மதிப்பீடு), சரிபார்த்த நாள் ${fmtD(m.rec.date)}. ${m.near!==m.rec?`அருகிலுள்ள ${m.near.short} சரிபார்க்கப்பட்ட அளவுகோல்களுக்குப் பொருந்தாது அல்லது சரிபார்க்கப்படவில்லை. `:''}முதலில் 108 அல்லது 112 அழையுங்கள்.`:`கிலோமீட்டர் ${m.m}-ல் எந்த மருத்துவமனையும் அளவுகோல்களுக்குப் பொருந்தவில்லை. 108 அல்லது 112 அழைத்து ஆபரேட்டரிடம் கேளுங்கள்.`,
+  fa:()=>'இவை மருத்துவர் அங்கீகாரத்துக்காகக் காத்திருக்கும் வரைவு வரிகள். அதிக இரத்தப்போக்கு இருந்தால் சுத்தமான துணியால் அழுத்துங்கள். ஆபத்து இல்லாவிட்டால் நபரை நகர்த்த வேண்டாம். உணவு அல்லது தண்ணீர் கொடுக்க வேண்டாம். முதலில் 108 அழையுங்கள்.',
+  legal:()=>'உதவுபவர்கள் சட்டச் சிக்கல்களில் சிக்க வைக்கப்படாமல் பாதுகாக்கப்படுகிறார்கள். மருத்துவமனையிடம் ஒப்புகைச் சான்று கேட்கலாம்.',
+  audit:()=>`இந்த டெமோ பாதையில் 20 கற்களில் ${unsuit()}-க்கு அருகிலுள்ள மருத்துவமனை பொருந்தாதது அல்லது சரிபார்க்கப்படாதது. அதிகபட்ச நேர வேறுபாடு ${maxGap().toFixed(1)} நிமிடம்.`,
+  verify:()=>'திட்ட அங்கீகாரம், தொலைபேசியில் உறுதிசெய்த அவசரப் பிரிவு, அதிர்ச்சி நிலை, சோதித்த அவசர எண், சமீபத்திய சரிபார்ப்பு ஆகிய அனைத்தையும் பூர்த்தி செய்தால் மட்டுமே மருத்துவமனை பரிந்துரைக்கப்படும். தெரியாதது கிடைக்கிறது என்று காட்டப்படாது.',
+  signal:()=>'சிக்னல் இல்லாவிட்டால் QR வேலை செய்யாது. பலகையில் அச்சிடப்பட்ட 108/112, மருத்துவமனை பெயர், அவசர எண்ணைப் பயன்படுத்துங்கள்.',
+  about:()=>'MileZero ஒவ்வொரு கிலோமீட்டர் கல்லுக்கும் சரிபார்க்கப்பட்ட அளவுகோல்களின் அடிப்படையில் ஒரு மருத்துவமனையை முன்கூட்டியே கணக்கிடுகிறது. இது விதி அடிப்படையிலானது, ML இல்லை.',
+  fb:()=>'கிலோமீட்டர் எண்ணைச் சொல்லுங்கள், அல்லது "எந்த மருத்துவமனை", "முதலுதவி", "108" என்று கேளுங்கள்.',foot:''},
+ hi:{call:()=>'सबसे पहले 108 या 112 पर कॉल करें। गंभीरता आपको तय नहीं करनी है; ऑपरेटर आगे मार्गदर्शन करेगा।',
+  hosp:(m)=>m.rec?`किलोमीटर ${m.m} पर सुझाया गया अस्पताल ${m.rec.name} है, लगभग ${Math.round(m.tr)} मिनट (अनुमान), सत्यापन तिथि ${fmtD(m.rec.date)}। ${m.near!==m.rec?`सबसे नज़दीकी ${m.near.short} सत्यापित मानदंड पूरे नहीं करता या सत्यापित नहीं है। `:''}पहले 108 या 112 पर कॉल करें।`:`किलोमीटर ${m.m} पर कोई अस्पताल मानदंड पूरे नहीं करता। 108 या 112 पर कॉल करें और ऑपरेटर से पूछें।`,
+  fa:()=>'ये चिकित्सक की मंज़ूरी के इंतज़ार में मसौदा पंक्तियाँ हैं। ज़्यादा खून बहे तो साफ़ कपड़े से कसकर दबाएं। खतरा न हो तो व्यक्ति को न हिलाएं। खाना या पानी न दें। पहले 108 पर कॉल करें।',
+  legal:()=>'मदद के लिए रुकने वालों को कानूनी झंझट में फँसाए जाने से सुरक्षा मिली है। आप अस्पताल से पावती मांग सकते हैं।',
+  audit:()=>`इस डेमो कॉरिडोर में 20 में से ${unsuit()} पत्थरों पर सबसे नज़दीकी अस्पताल अनुपयुक्त या असत्यापित है। अधिकतम समय अंतर ${maxGap().toFixed(1)} मिनट है।`,
+  verify:()=>'अस्पताल तभी सुझाया जाता है जब योजना पदनाम, फ़ोन से पुष्ट आपातकालीन विभाग, ट्रॉमा स्तर, जाँचा हुआ आपातकालीन नंबर और हाल का सत्यापन सब पूरे हों। अज्ञात को कभी उपलब्ध नहीं दिखाया जाता।',
+  signal:()=>'सिग्नल न हो तो QR नहीं चलेगा। बोर्ड पर छपे 108/112, अस्पताल का नाम और आपातकालीन नंबर का इस्तेमाल करें।',
+  about:()=>'MileZero हर किलोमीटर पत्थर के लिए सत्यापित मानदंडों के आधार पर एक अस्पताल पहले से तय करता है। यह नियम-आधारित है, ML नहीं।',
+  fb:()=>'किलोमीटर संख्या बताइए, या पूछिए "कौन सा अस्पताल", "प्राथमिक उपचार", "108"।',foot:''}};
+const detect=s=>/[\u0B80-\u0BFF]/.test(s)?'ta':/[\u0900-\u097F]/.test(s)?'hi':null;
+function parseKm(s){s=s.replace(/[\u0BE6-\u0BEF]/g,c=>c.charCodeAt(0)-0x0BE6).replace(/[\u0966-\u096F]/g,c=>c.charCodeAt(0)-0x0966);const w={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20};
+ let m=s.match(/\b(\d{1,3})\b/);if(m){const n=+m[1];if(n>=1&&n<=20)return n;return null}const wm=s.toLowerCase().match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b/);return wm?w[wm[1]]:null}
+function answer(q){const d=detect(q)||(!manualLang&&/[a-z]{3,}/i.test(q)?'en':null);if(d&&d!==mLang)setMLang(d,true);const L=R[mLang];const n=parseKm(q);let key=null;const np=window.NEAR&&NEAR.parse(q,n);if(np)return{t:'',near:np,act:false};
+ if(K.call.test(q)&&!n)key='call';else if(K.fa.test(q)&&!K.hosp.test(q))key='fa';else if(K.legal.test(q))key='legal';else if(K.signal.test(q))key='signal';else if(K.audit.test(q)&&!n)key='audit';else if(K.verify.test(q))key='verify';else if(K.about.test(q))key='about';else if(n||K.hosp.test(q))key='hosp';else if(K.call.test(q))key='call';else if(K.fa.test(q))key='fa';
+ if(key==='hosp'){if(n)setKmQuiet(n);const m=M[km-1];return{t:L.hosp(m),act:true}}
+ return{t:(L[key]||L.fb)(),act:false}}
+function setKmQuiet(n){km=n;if($('#v-console').classList.contains('on'))setKm(n,true);else{$$('.st').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===km))}}
+
+function addMsg(cls,text,extra){const d=document.createElement('div');d.className='m '+cls;d.textContent=text;if(extra){const b=document.createElement('button');b.textContent=extra.label;b.onclick=extra.fn;d.appendChild(b)}if(cls==='a'){const r=document.createElement('span');r.className='rp';r.textContent='🔊';r.title='Read again';r.onclick=()=>speak(text);d.appendChild(r)}$('#mLog').appendChild(d);$('#mLog').scrollTop=1e5;return d}
+function ask(q){q=q.trim();if(!q)return;addMsg('u',q);setStat('think');setTimeout(()=>{const a=answer(q);if(a.near){const lg=mLang,w=addMsg('a',NEAR.say(lg,'wait'));NEAR.mile(a.near,lg).then(r=>{w.remove();addMsg('a',r.text,{label:UI[lg].open+' →',fn:()=>{if(!$('#v-console').classList.contains('on'))location.hash='#console';setTimeout(()=>NEAR.focus(),150)}});speak(r.text,lg)}).catch(()=>{w.remove();const t=NEAR.say(lg,'fail');addMsg('a',t);speak(t,lg)});return}const onLand=!$('#v-console').classList.contains('on');addMsg('a',a.t,a.act&&onLand?{label:UI[mLang].open+' →',fn:()=>{location.hash='#console';setTimeout(()=>setKm(km,true),60)}}:null);speak(a.t)},380)}
+function setStat(k){$('#mStat').textContent=UI[mLang].stat[k]||''}
+function setOrb(on){$('#mOrb').classList.toggle('live',on)}
+/* ---- Voice: Gnani Timbre (TTS) via /api/tts, browser voice as fallback ---- */
+let gn={stt:false,tts:false},spkSeq=0,spkAudio=null,spkUrl=null;
+fetch('/api/status').then(r=>r.ok?r.json():null).then(j=>{if(j)gn=j}).catch(()=>{});
+function speakBrowser(t,lc){if(!('speechSynthesis' in window)){setStat('idle');return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=LG[lc].code;u.rate=.95;const v=speechSynthesis.getVoices().find(v=>v.lang===LG[lc].code)||speechSynthesis.getVoices().find(v=>v.lang.startsWith(LG[lc].pre));if(v)u.voice=v;u.onstart=()=>{speaking=true;setOrb(true);setStat('speak')};u.onend=u.onerror=()=>{speaking=false;setOrb(false);setStat('idle')};speechSynthesis.speak(u)}catch(e){setStat('idle')}}
+async function speak(t,lc){lc=lc||mLang;if(muted){setStat('idle');return}stopSpeak();const my=++spkSeq;
+ if(gn.tts){try{const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:String(t).slice(0,900),language:LG[lc].code,voice:LG[lc].code,speed:1})});if(!r.ok)throw new Error('tts '+r.status);const blob=await r.blob();if(my!==spkSeq)return;const u=URL.createObjectURL(blob),a=new Audio(u);spkUrl=u;spkAudio=a;const done=()=>{URL.revokeObjectURL(u);if(spkUrl===u)spkUrl=null;if(my===spkSeq){spkAudio=null;speaking=false;setOrb(false);setStat('idle')}};a.onended=done;a.onerror=()=>{done();speakBrowser(t,lc)};a.onplay=()=>{speaking=true;setOrb(true);setStat('speak')};await a.play();return}catch(e){if(my!==spkSeq)return}}
+ speakBrowser(t,lc)}
+function stopSpeak(){spkSeq++;try{speechSynthesis.cancel()}catch(e){}try{if(spkAudio){spkAudio.pause();spkAudio=null}if(spkUrl){URL.revokeObjectURL(spkUrl);spkUrl=null}}catch(e){}speaking=false}
+let DICT=null,dictBase='';
+(async()=>{try{DICT=(window.claude&&await claude.use('dictation'))||null}catch(e){DICT=null}if(!DICT)return;
+ DICT.onPartial(({text})=>{$('#mIn').value=(dictBase+' '+text).trim()});DICT.onFinal(({text})=>{dictBase=(dictBase+' '+text).trim();$('#mIn').value=dictBase});
+ DICT.onState(({state})=>{if(state==='listening'){listening=true;$('#mMic').classList.add('live');setOrb(true);setStat('listen')}else if(listening){listening=false;$('#mMic').classList.remove('live');setOrb(false);setStat('idle');const q=$('#mIn').value.trim();$('#mIn').value='';dictBase='';if(q)ask(q)}})})();
+function listen(){if(DICT){if(listening){DICT.stop();return}stopSpeak();dictBase='';$('#mIn').value='';DICT.start().catch(e=>{addMsg('a',UI[mLang].deny)});return}
+ if(listening){if(gRec){gStop();return}rec&&rec.stop();return}stopSpeak();if(gn.stt&&navigator.mediaDevices&&window.AudioContext){gStart();return}if(!SR){addMsg('a',UI[mLang].nosr);return}
+ try{rec=new SR();rec.lang=LG[mLang].code;rec.interimResults=true;rec.continuous=false;let fin='';
+  rec.onstart=()=>{listening=true;$('#mMic').classList.add('live');setOrb(true);setStat('listen')};
+  rec.onresult=e=>{let it='';for(const r of e.results){if(r.isFinal)fin+=r[0].transcript;else it+=r[0].transcript}$('#mIn').value=fin+it};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')addMsg('a',UI[mLang].deny)};
+  rec.onend=()=>{listening=false;$('#mMic').classList.remove('live');setOrb(false);setStat('idle');const q=($('#mIn').value||fin).trim();$('#mIn').value='';if(q)ask(q)};
+  rec.start()}catch(e){addMsg('a',UI[mLang].deny)}}
+
+/* ---- Voice input: record 16 kHz WAV -> /api/stt (Gnani Prisma). Tap mic again to stop. ---- */
+let gRec=null;
+function wav16(a){const n=a.length,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>[...s].forEach((c,k)=>b.setUint8(o+k,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);for(let k=0;k<n;k++)b.setInt16(44+k*2,a[k],true);return b.buffer}
+async function gStart(){try{const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});const ac=new AudioContext(),src=ac.createMediaStreamSource(st),node=ac.createScriptProcessor(4096,1,1),ratio=ac.sampleRate/16000,pcm=[];node.onaudioprocess=ev=>{const d=ev.inputBuffer.getChannelData(0);for(let i=0;i<d.length;i+=ratio){const v=Math.max(-1,Math.min(1,d[Math.floor(i)]));pcm.push(v<0?v*32768:v*32767)}};src.connect(node);node.connect(ac.destination);gRec={st,ac,node,src,pcm,t:setTimeout(()=>gStop(),20000)};listening=true;$('#mMic').classList.add('live');setOrb(true);setStat('listen')}catch(e){gRec=null;addMsg('a',UI[mLang].deny)}}
+async function gStop(){const g=gRec;if(!g)return;gRec=null;clearTimeout(g.t);try{g.node.disconnect();g.src.disconnect();g.st.getTracks().forEach(x=>x.stop());g.ac.close()}catch(e){}listening=false;$('#mMic').classList.remove('live');setOrb(false);setStat('think');
+ if(g.pcm.length<8000){setStat('idle');return}
+ try{const lang=manualLang?LG[mLang].code:'indic-auto';const r=await fetch('/api/stt?lang='+encodeURIComponent(lang),{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:wav16(g.pcm)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'stt');const q=(j.transcript||'').trim();setStat('idle');if(q)ask(q)}
+ catch(e){setStat('idle');if(SR){addMsg('a',UI[mLang].nosr)}else addMsg('a',UI[mLang].deny)}}
+$('#mMic').onclick=listen;
+$('#mForm').onsubmit=e=>{e.preventDefault();const v=$('#mIn').value;$('#mIn').value='';stopSpeak();ask(v)};
+function chips(){$('#mChips').innerHTML=UI[mLang].chips.map(c=>`<button type="button">${c}</button>`).join('')}
+$('#mChips').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};
+function setMLang(l,quiet){mLang=l;$$('#mLang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));$('#mIn').placeholder=UI[l].ph;chips();setStat('idle');if(!quiet&&mOpen)speak(UI[l].hi)}
+function syncMileLang(){}
+$('#mLang').onclick=e=>{const b=e.target.closest('button');if(b){manualLang=true;setMLang(b.dataset.l)}};
+$('#mMute').onclick=e=>{muted=!muted;e.target.setAttribute('aria-pressed',muted);e.target.textContent=muted?'🔇':'🔊';if(muted)stopSpeak()};
+function openMile(){mOpen=true;$('#mile').classList.add('open');if(!$('#mLog').children.length){addMsg('a',UI[mLang].hi);chips();setTimeout(()=>speak(UI[mLang].hi),250)}setStat('idle');setTimeout(()=>$('#mIn').focus({preventScroll:true}),300)}
+function closeMile(){mOpen=false;$('#mile').classList.remove('open');stopSpeak();try{rec&&rec.abort()}catch(e){}}
+$$('[data-mile]').forEach(b=>b.addEventListener('click',()=>mOpen?closeMile():openMile()));$('#mClose').onclick=closeMile;
+$('#mile').addEventListener('keydown',e=>{if(e.key==='Escape')closeMile()});
+$('#mWave').innerHTML=Array.from({length:26},()=>'<i></i>').join('');
+(function mw(t){const bars=$$('#mWave i');const act=listening||speaking;amp+=((act?1:.12)-amp)*.1;bars.forEach((b,i)=>b.style.height=(5+amp*(Math.abs(Math.sin(t/180+i*.7))*(.4+.6*Math.abs(Math.sin(t/530+i*1.3)))*34))+'px');if(!reduce||act)requestAnimationFrame(mw)})(0);
+if('speechSynthesis' in window)speechSynthesis.getVoices();
+
+/* ================= BOOT ================= */
+hsize();compute();refresh();vdWave();vdPlay(0);
+route();
+async function signId(id){const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode('milezero-demo-key-not-secret'),{name:'HMAC',hash:'SHA-256'},false,['sign']);const sig=await crypto.subtle.sign('HMAC',key,enc.encode(id));return [...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16)}
+async function openFromUrl(){const raw=markerParam();if(!raw)return;const mm=raw.match(/^(544-(\d{1,3}))(?:\.([0-9a-f]{16}))?$/i);if(!mm){toast('Unreadable marker code. Call 108 or 112.',6000);return}const n=parseInt(mm[2],10);
+ if(!(n>=1&&n<=20)){toast('Unknown marker '+mm[1]+'. Call 108 or 112.',6000);return}
+ setKm(n,true);
+ if(mm[3]){try{const ok=(await signId('544-'+String(n).padStart(3,'0')))===mm[3].toLowerCase();toast(ok?'Marker signature verified (demo key).':'Warning: signature does not match. This marker may be forged. Call 108 or 112.',ok?3500:7000)}catch(e){}}}
+openFromUrl();
+</script>
+<script src="/vendor/leaflet.js"></script>
+<script src="/nearby.js"></script>
+</body></html>

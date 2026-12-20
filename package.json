@@ -1,0 +1,8 @@
+{
+  "name": "milezero",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MileZero - a recommended hospital at every kilometre stone, with Mile, a Tamil/Hindi/English voice guide powered by Gnani Prisma and Timbre",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node local-server.js", "dev": "node local-server.js", "deploy": "vercel --prod" }
+}
